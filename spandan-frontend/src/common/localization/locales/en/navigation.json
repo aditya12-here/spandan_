@@ -1,0 +1,17 @@
+{
+  "menus": {
+    "home": "Home",
+    "settings": "Settings",
+    "help": "Help",
+    "profile": "Profile",
+    "sign_out": "Sign out"
+  },
+  "workspaces": {
+    "student": "Student",
+    "teacher": "Teacher",
+    "admin": "Admin"
+  },
+  "breadcrumbs": {
+    "home": "Home"
+  }
+}

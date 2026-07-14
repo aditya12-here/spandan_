@@ -1,0 +1,482 @@
+/*
+ * Spandan Foundation Tokens — Tailwind v4 @theme block.
+ *
+ * Every token here becomes a Tailwind utility class automatically:
+ *   --color-bg-canvas  → bg-canvas, text-canvas, border-canvas, etc.
+ *   --space-4          → p-4, m-4, gap-4, w-4, h-4, etc.
+ *   --radius-lg        → rounded-lg
+ *   --duration-base    → duration-base (via arbitrary value)
+ *
+ * No hardcoded colors / spacing / radius anywhere else in the app.
+ *
+ * Theme switching: the [data-theme="dark"] override below swaps the
+ * token values; components using the utility classes re-skin instantly.
+ */
+
+@import "tailwindcss";
+
+/* ============== LIGHT THEME (default) ============== */
+@theme {
+  /* Brand */
+  --color-brand-primary: #2563EB;
+  --color-brand-primary-hover: #1D4ED8;
+  --color-brand-secondary: #7C3AED;
+  --color-brand-secondary-hover: #6D28D9;
+
+  /* Backgrounds */
+  --color-canvas: #FAFAFA;
+  --color-surface: #FFFFFF;
+  --color-elevated: #FFFFFF;
+  --color-subtle: #F1F5F9;
+  --color-overlay: rgba(15, 23, 42, 0.5);
+
+  /* Text */
+  --color-text-primary: #0F172A;
+  --color-text-secondary: #475569;
+  --color-text-tertiary: #94A3B8;
+  --color-text-inverse: #FFFFFF;
+  --color-text-brand: #2563EB;
+
+  /* Borders */
+  --color-border-subtle: #E2E8F0;
+  --color-border-default: #CBD5E1;
+  --color-border-strong: #94A3B8;
+  --color-border-focus: #2563EB;
+
+  /* Feedback */
+  --color-feedback-success: #10B981;
+  --color-feedback-success-bg: #ECFDF5;
+  --color-feedback-warning: #F59E0B;
+  --color-feedback-warning-bg: #FFFBEB;
+  --color-feedback-error: #EF4444;
+  --color-feedback-error-bg: #FEF2F2;
+  --color-feedback-info: #3B82F6;
+  --color-feedback-info-bg: #EFF6FF;
+
+  /* Disabled / muted */
+  --color-disabled-bg: #F1F5F9;
+  --color-disabled-text: #94A3B8;
+  --color-disabled-border: #E2E8F0;
+
+  /* Realtime semantic colors */
+  --color-rt-connected: #10B981;
+  --color-rt-connected-bg: #ECFDF5;
+  --color-rt-reconnecting: #F59E0B;
+  --color-rt-reconnecting-bg: #FFFBEB;
+  --color-rt-offline: #94A3B8;
+  --color-rt-offline-bg: #F1F5F9;
+  --color-rt-error: #EF4444;
+  --color-rt-error-bg: #FEF2F2;
+  --color-rt-syncing: #3B82F6;
+  --color-rt-syncing-bg: #EFF6FF;
+
+  /* Analytics semantic palette */
+  --color-analytics-engagement: #2563EB;
+  --color-analytics-engagement-bg: #EFF6FF;
+  --color-analytics-accuracy: #10B981;
+  --color-analytics-accuracy-bg: #ECFDF5;
+  --color-analytics-performance: #7C3AED;
+  --color-analytics-performance-bg: #F3E8FF;
+  --color-analytics-mastery: #F59E0B;
+  --color-analytics-mastery-bg: #FFFBEB;
+  --color-analytics-attention: #EF4444;
+  --color-analytics-attention-bg: #FEF2F2;
+
+  /* Educational domain palette */
+  --color-edu-review: #2563EB;
+  --color-edu-review-bg: #EFF6FF;
+  --color-edu-generation: #7C3AED;
+  --color-edu-generation-bg: #F3E8FF;
+  --color-edu-discussion: #06B6D4;
+  --color-edu-discussion-bg: #ECFEFF;
+  --color-edu-intervention: #F59E0B;
+  --color-edu-intervention-bg: #FFFBEB;
+  --color-edu-section: #10B981;
+  --color-edu-section-bg: #ECFDF5;
+  --color-edu-transcript: #64748B;
+  --color-edu-transcript-bg: #F1F5F9;
+  --color-edu-learning: #EC4899;
+  --color-edu-learning-bg: #FCE7F3;
+  --color-edu-evaluation: #3B82F6;
+  --color-edu-evaluation-bg: #EFF6FF;
+
+  /* Chart palette (categorical) */
+  --color-chart-1: #2563EB;
+  --color-chart-2: #7C3AED;
+  --color-chart-3: #10B981;
+  --color-chart-4: #F59E0B;
+  --color-chart-5: #EF4444;
+  --color-chart-6: #06B6D4;
+  --color-chart-7: #EC4899;
+  --color-chart-8: #64748B;
+
+  /* Focus ring tokens (used at base layer) */
+  --focus-ring-width: 2px;
+  --focus-ring-offset: 2px;
+  --focus-ring-color: var(--color-border-focus);
+
+  /* Opacity tokens */
+  --opacity-disabled: 0.5;
+  --opacity-muted: 0.7;
+  --opacity-backdrop: 0.6;
+
+  /* Density tokens — used for tighter data display */
+  --density-compact: 0.85;
+  --density-comfortable: 1;
+  --density-spacious: 1.15;
+
+  /* Container widths — content max-widths for dashboards */
+  --container-xs: 20rem;       /* 320 */
+  --container-sm: 32rem;       /* 512 */
+  --container-md: 48rem;       /* 768 */
+  --container-lg: 64rem;       /* 1024 */
+  --container-xl: 80rem;       /* 1280 */
+  --container-2xl: 90rem;      /* 1440 */
+
+  /* Spacing (8pt grid + 4pt micro) */
+  --space-0: 0;
+  --space-1: 2px;
+  --space-2: 4px;
+  --space-3: 8px;
+  --space-4: 12px;
+  --space-5: 16px;
+  --space-6: 20px;
+  --space-7: 24px;
+  --space-8: 32px;
+  --space-9: 40px;
+  --space-10: 48px;
+  --space-11: 64px;
+  --space-12: 80px;
+  --space-13: 96px;
+  --space-14: 128px;
+
+  /* Radii */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-full: 9999px;
+
+  /* Strokes */
+  --stroke-hairline: 0.5px;
+  --stroke-default: 1px;
+  --stroke-heavy: 1.5px;
+
+  /* Typography */
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+    "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Monaco, Consolas, monospace;
+
+  --text-display-1: 2.5rem;     /* 40 */
+  --text-display-2: 2rem;       /* 32 */
+  --text-display-3: 1.75rem;    /* 28 */
+  --text-h1: 1.75rem;           /* 28 */
+  --text-h2: 1.5rem;            /* 24 */
+  --text-h3: 1.25rem;           /* 20 */
+  --text-h4: 1.125rem;          /* 18 */
+  --text-h5: 1rem;              /* 16 */
+  --text-h6: 0.875rem;          /* 14 */
+  --text-body: 1rem;            /* 16 */
+  --text-body-sm: 0.875rem;     /* 14 */
+  --text-caption: 0.75rem;      /* 12 */
+
+  /* Durations */
+  --duration-instant: 0ms;
+  --duration-fast: 100ms;
+  --duration-base: 150ms;
+  --duration-slow: 250ms;
+  --duration-slower: 400ms;
+
+  /* Easings */
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-emphasized: cubic-bezier(0.2, 0, 0, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  /* Z-index layers */
+  --z-base: 0;
+  --z-dropdown: 100;
+  --z-sticky: 200;
+  --z-overlay: 300;
+  --z-modal: 400;
+  --z-popover: 500;
+  --z-toast: 600;
+  --z-tooltip: 700;
+
+  /* Breakpoints (consumed by Tailwind defaults xs/sm/md/lg/xl/2xl) */
+  --breakpoint-xs: 0px;
+  --breakpoint-sm: 640px;
+  --breakpoint-md: 768px;
+  --breakpoint-lg: 1024px;
+  --breakpoint-xl: 1440px;
+  --breakpoint-2xl: 1920px;
+}
+
+/* ============== DARK THEME ============== */
+[data-theme="dark"] {
+  --color-brand-primary: #60A5FA;
+  --color-brand-primary-hover: #93C5FD;
+  --color-brand-secondary: #A78BFA;
+  --color-brand-secondary-hover: #C4B5FD;
+
+  --color-canvas: #0B1220;
+  --color-surface: #111827;
+  --color-elevated: #1F2937;
+  --color-subtle: #1F2937;
+  --color-overlay: rgba(0, 0, 0, 0.7);
+
+  --color-text-primary: #F1F5F9;
+  --color-text-secondary: #CBD5E1;
+  --color-text-tertiary: #94A3B8;
+  --color-text-inverse: #0F172A;
+  --color-text-brand: #60A5FA;
+
+  --color-border-subtle: #1F2937;
+  --color-border-default: #334155;
+  --color-border-strong: #475569;
+  --color-border-focus: #60A5FA;
+
+  --color-feedback-success: #34D399;
+  --color-feedback-success-bg: rgba(52, 211, 153, 0.12);
+  --color-feedback-warning: #FBBF24;
+  --color-feedback-warning-bg: rgba(251, 191, 36, 0.12);
+  --color-feedback-error: #F87171;
+  --color-feedback-error-bg: rgba(248, 113, 113, 0.12);
+  --color-feedback-info: #60A5FA;
+  --color-feedback-info-bg: rgba(96, 165, 250, 0.12);
+
+  --color-disabled-bg: #1F2937;
+  --color-disabled-text: #475569;
+  --color-disabled-border: #334155;
+
+  /* Realtime semantic colors — dark variants */
+  --color-rt-connected: #34D399;
+  --color-rt-connected-bg: rgba(52, 211, 153, 0.12);
+  --color-rt-reconnecting: #FBBF24;
+  --color-rt-reconnecting-bg: rgba(251, 191, 36, 0.12);
+  --color-rt-offline: #64748B;
+  --color-rt-offline-bg: rgba(100, 116, 139, 0.12);
+  --color-rt-error: #F87171;
+  --color-rt-error-bg: rgba(248, 113, 113, 0.12);
+  --color-rt-syncing: #60A5FA;
+  --color-rt-syncing-bg: rgba(96, 165, 250, 0.12);
+
+  /* Analytics semantic palette — dark variants */
+  --color-analytics-engagement: #60A5FA;
+  --color-analytics-engagement-bg: rgba(96, 165, 250, 0.12);
+  --color-analytics-accuracy: #34D399;
+  --color-analytics-accuracy-bg: rgba(52, 211, 153, 0.12);
+  --color-analytics-performance: #A78BFA;
+  --color-analytics-performance-bg: rgba(167, 139, 250, 0.12);
+  --color-analytics-mastery: #FBBF24;
+  --color-analytics-mastery-bg: rgba(251, 191, 36, 0.12);
+  --color-analytics-attention: #F87171;
+  --color-analytics-attention-bg: rgba(248, 113, 113, 0.12);
+
+  /* Educational domain palette — dark variants */
+  --color-edu-review: #60A5FA;
+  --color-edu-review-bg: rgba(96, 165, 250, 0.12);
+  --color-edu-generation: #A78BFA;
+  --color-edu-generation-bg: rgba(167, 139, 250, 0.12);
+  --color-edu-discussion: #22D3EE;
+  --color-edu-discussion-bg: rgba(34, 211, 238, 0.12);
+  --color-edu-intervention: #FBBF24;
+  --color-edu-intervention-bg: rgba(251, 191, 36, 0.12);
+  --color-edu-section: #34D399;
+  --color-edu-section-bg: rgba(52, 211, 153, 0.12);
+  --color-edu-transcript: #94A3B8;
+  --color-edu-transcript-bg: rgba(148, 163, 184, 0.12);
+  --color-edu-learning: #F472B6;
+  --color-edu-learning-bg: rgba(244, 114, 182, 0.12);
+  --color-edu-evaluation: #60A5FA;
+  --color-edu-evaluation-bg: rgba(96, 165, 250, 0.12);
+
+  --color-chart-1: #60A5FA;
+  --color-chart-2: #A78BFA;
+  --color-chart-3: #34D399;
+  --color-chart-4: #FBBF24;
+  --color-chart-5: #F87171;
+  --color-chart-6: #22D3EE;
+  --color-chart-7: #F472B6;
+  --color-chart-8: #94A3B8;
+}
+
+/* ============== HIGH CONTRAST THEME ============== */
+[data-theme="hc"] {
+  --color-canvas: #FFFFFF;
+  --color-surface: #FFFFFF;
+  --color-elevated: #FFFFFF;
+  --color-subtle: #E5E7EB;
+  --color-overlay: rgba(0, 0, 0, 0.85);
+
+  --color-text-primary: #000000;
+  --color-text-secondary: #1F2937;
+  --color-text-tertiary: #374151;
+  --color-text-inverse: #FFFFFF;
+  --color-text-brand: #1D4ED8;
+
+  --color-border-subtle: #000000;
+  --color-border-default: #000000;
+  --color-border-strong: #000000;
+  --color-border-focus: #1D4ED8;
+
+  --color-feedback-success: #047857;
+  --color-feedback-success-bg: #D1FAE5;
+  --color-feedback-warning: #B45309;
+  --color-feedback-warning-bg: #FEF3C7;
+  --color-feedback-error: #B91C1C;
+  --color-feedback-error-bg: #FEE2E2;
+  --color-feedback-info: #1D4ED8;
+  --color-feedback-info-bg: #DBEAFE;
+
+  --color-disabled-bg: #E5E7EB;
+  --color-disabled-text: #6B7280;
+  --color-disabled-border: #000000;
+}
+
+/* ============== BASE LAYER ============== */
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+    border-color: var(--color-border-subtle);
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--color-canvas);
+    color: var(--color-text-primary);
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    font-feature-settings: "cv11", "ss01";
+  }
+
+  /* Numeric tables/charts: tabular figures */
+  .tnum,
+  table,
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Universal focus ring — never removed */
+  :focus {
+    outline: none;
+  }
+  :focus-visible {
+    outline: var(--focus-ring-width) solid var(--focus-ring-color);
+    outline-offset: var(--focus-ring-offset);
+    border-radius: var(--radius-sm);
+  }
+
+  /* Reduced motion */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+
+  /* High contrast respects prefers-contrast where supported */
+  @media (prefers-contrast: more) {
+    :root {
+      --color-border-subtle: #000000;
+      --color-border-default: #000000;
+    }
+  }
+
+  /* Keyframes for components that need slide/fade animations */
+  @keyframes drawer-slide-in {
+    from { transform: translateX(var(--drawer-slide-from, 100%)); opacity: 0; }
+    to { transform: translateX(0); opacity: 1; }
+  }
+  @keyframes toast-in {
+    from { transform: translateY(8px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+  @keyframes shimmer {
+    0% { background-position: -200px 0; }
+    100% { background-position: calc(200px + 100%) 0; }
+  }
+  @keyframes fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes slide-up {
+    from { transform: translateY(8px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+  @keyframes focus-pulse {
+    0%, 100% { box-shadow: 0 0 0 0 var(--color-border-focus); }
+    50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-border-focus) 30%, transparent); }
+  }
+  @keyframes pulse-soft {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.6; }
+  }
+  @keyframes ring-pulse {
+    0% { box-shadow: 0 0 0 0 var(--color-rt-connected); }
+    70% { box-shadow: 0 0 0 8px transparent; }
+    100% { box-shadow: 0 0 0 0 transparent; }
+  }
+}
+
+/* ============== UTILITY EXTENSIONS ============== */
+@layer utilities {
+  /* Numeric tabular numerals utility (also applies to .tnum) */
+  .tnum { font-variant-numeric: tabular-nums; }
+
+  /* Layout containers — caps content width per dashboard section */
+  .container-xs { max-width: var(--container-xs); }
+  .container-sm { max-width: var(--container-sm); }
+  .container-md { max-width: var(--container-md); }
+  .container-lg { max-width: var(--container-lg); }
+  .container-xl { max-width: var(--container-xl); }
+  .container-2xl { max-width: var(--container-2xl); }
+
+  /* Density helpers */
+  .density-compact { transform: scale(var(--density-compact)); transform-origin: top left; }
+  .density-comfortable { transform: scale(var(--density-comfortable)); }
+  .density-spacious { transform: scale(var(--density-spacious)); }
+
+    /* Mask helpers for fading content edges */
+  .mask-fade-r {
+    -webkit-mask-image: linear-gradient(to right, black 80%, transparent);
+    mask-image: linear-gradient(to right, black 80%, transparent);
+  }
+
+  /* RTL flip helper — mirror an element horizontally in RTL contexts */
+  .flip-rtl {
+    transform: scaleX(1);
+  }
+}
+
+/* ============== RTL INFRASTRUCTURE ============== */
+@layer base {
+  /* Direction-aware pseudo-elements: arrows and chevrons flip in RTL. */
+  [dir="rtl"] .dir-flip {
+    transform: scaleX(-1);
+  }
+
+  /* LTR-only utility — hidden in RTL */
+  [dir="rtl"] .ltr-only {
+    display: none;
+  }
+
+  /* RTL-only utility — hidden in LTR */
+  [dir="ltr"] .rtl-only {
+    display: none;
+  }
+}

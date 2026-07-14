@@ -1,0 +1,12 @@
+export const MIME_JSON = 'application/json' as const;
+export const MIME_MULTIPART = 'multipart/form-data' as const;
+export const MIME_OCTET_STREAM = 'application/octet-stream' as const;
+export const MIME_CSV = 'text/csv' as const;
+export const MIME_PDF = 'application/pdf' as const;
+export const MIME_JPEG = 'image/jpeg' as const;
+export const MIME_PNG = 'image/png' as const;
+export const MIME_WEBP = 'image/webp' as const;
+export const MIME_GIF = 'image/gif' as const;
+export const MIME_PLAIN = 'text/plain' as const;
+export const MIME_XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' as const;
+export const MIME_DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' as const;

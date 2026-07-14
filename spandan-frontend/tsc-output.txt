@@ -1,0 +1,13 @@
+﻿[96msrc/core/navigation/search/GlobalSearchOverlay.tsx[0m:[93m74[0m:[93m6[0m - [91merror[0m[90m TS2741: [0mProperty 'title' is missing in type '{ children: Element[]; open: boolean; onClose: () => void; "aria-label": string; }' but required in type 'ModalProps'.
+
+[7m74[0m     <Modal
+[7m  [0m [91m     ~~~~~[0m
+
+  [96msrc/core/design-system/components/Modal.tsx[0m:[93m8[0m:[93m3[0m
+    [7m8[0m   title: string;
+    [7m [0m [96m  ~~~~~[0m
+    'title' is declared here.
+
+
+Found 1 error.
+

@@ -1,0 +1,12 @@
+{
+  "network": "Can't reach the server. Check your connection and try again.",
+  "unauthorized": "Email or password is incorrect.",
+  "forbidden": "You don't have access to this resource.",
+  "not_found": "We couldn't find what you were looking for.",
+  "account_locked": "Your account is temporarily locked. Try again later or contact an administrator.",
+  "rate_limited": "Too many requests. Try again shortly.",
+  "timeout": "The request took too long. Try again.",
+  "generic": "Something went wrong. Please try again.",
+  "session_expired": "Your session has ended. Please sign in again.",
+  "maintenance": "Spandan is currently under maintenance. Please check back shortly."
+}

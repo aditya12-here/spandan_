@@ -1,0 +1,64 @@
+{
+  "email": {
+    "invalid": "Enter a valid email address.",
+    "required": "Email is required.",
+    "max": "Email must be at most 254 characters."
+  },
+  "password": {
+    "required": "Password is required.",
+    "min": "Password must be at least {min} characters.",
+    "max": "Password must be at most {max} characters.",
+    "weak": "Password must contain at least one letter and one number.",
+    "no_match": "Passwords do not match.",
+    "same_as_current": "New password must be different from current password."
+  },
+  "phone": {
+    "invalid": "Enter a valid phone number."
+  },
+  "url": {
+    "invalid": "Enter a valid URL."
+  },
+  "number": {
+    "invalid": "Enter a valid number.",
+    "min": "Value must be at least {min}.",
+    "max": "Value must be at most {max}."
+  },
+  "date": {
+    "invalid": "Enter a valid date.",
+    "range": "End date must be after start date."
+  },
+  "time": {
+    "invalid": "Enter a valid time in HH:MM format."
+  },
+  "uuid": {
+    "invalid": "Enter a valid UUID."
+  },
+  "slug": {
+    "invalid": "Slug must contain only lowercase letters, numbers, and hyphens."
+  },
+  "text": {
+    "required": "This field is required.",
+    "min": "Must be at least {min} characters.",
+    "max": "Must be at most {max} characters."
+  },
+  "otp": {
+    "invalid": "Enter a valid 6-digit code.",
+    "required": "Verification code is required."
+  },
+  "file": {
+    "required": "A file is required.",
+    "size": "File must be under {maxSize} MB.",
+    "type": "File type is not supported.",
+    "extension": "File extension is not allowed."
+  },
+  "image": {
+    "type": "Image must be JPEG, PNG, or WebP."
+  },
+  "id": {
+    "required": "ID is required."
+  },
+  "search": {
+    "max": "Search query must be at most 200 characters."
+  },
+  "required": "This field is required."
+}

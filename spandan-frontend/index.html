@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en" suppressHydrationWarning>
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="manifest" href="/manifest.json" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#3B82F6" />
+    <meta name="description" content="Spandan — AI-powered classroom engagement platform for Student, Teacher, and Admin workspaces." />
+    <meta property="og:title" content="Spandan" />
+    <meta property="og:description" content="AI-powered classroom engagement platform." />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <title>Spandan</title>
+    <script>
+      // Apply persisted/system theme + locale before React mounts to avoid FOUC.
+      (function () {
+        try {
+          // Theme
+          var storedTheme = localStorage.getItem('spandan-theme');
+          var themeMode = storedTheme || 'system';
+          var resolvedTheme =
+            themeMode === 'system'
+              ? window.matchMedia('(prefers-color-scheme: dark)').matches
+                ? 'dark'
+                : 'light'
+              : themeMode;
+          document.documentElement.setAttribute('data-theme', resolvedTheme);
+
+          // Locale — read the locale store key written by Zustand persist.
+          // Shape: { state: { locale: "en" }, version: 1 }
+          var storedLocale = localStorage.getItem('spandan:locale:v1');
+          var locale = 'en';
+          var dir = 'ltr';
+          if (storedLocale) {
+            try {
+              var parsed = JSON.parse(storedLocale);
+              if (parsed && parsed.state && typeof parsed.state.locale === 'string') {
+                locale = parsed.state.locale;
+              }
+            } catch (e) {
+              // ignore parse errors
+            }
+          } else {
+            var navLang =
+              (navigator.languages && navigator.languages[0]) ||
+              navigator.language ||
+              'en';
+            if (typeof navLang === 'string' && navLang.toLowerCase().indexOf('ar') === 0) {
+              locale = 'ar';
+            }
+          }
+          // Future RTL locales resolve to 'rtl' here. v1 ships only 'en' (ltr).
+          if (locale !== 'en') {
+            // Unknown / future locale → fallback to 'en'
+            locale = 'en';
+            dir = 'ltr';
+          }
+          document.documentElement.setAttribute('lang', locale);
+          document.documentElement.setAttribute('dir', dir);
+        } catch (e) {
+          document.documentElement.setAttribute('data-theme', 'light');
+          document.documentElement.setAttribute('lang', 'en');
+          document.documentElement.setAttribute('dir', 'ltr');
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
