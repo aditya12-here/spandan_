@@ -1,9 +1,9 @@
-import { lazy } from 'react';
+﻿import { lazy } from 'react';
 import { Home, BarChart3, Calendar, Users, FileText, ClipboardList, Send, Activity, Award, BookOpen, Bell, Settings, Library, History } from 'lucide-react';
 import type { RouteNode } from './types';
 
 /**
- * routeRegistry — central route tree.
+ * routeRegistry â€” central route tree.
  *
  * Phase 2, Decisions D-1, D-2, D-3, D-7.
  *
@@ -18,38 +18,50 @@ const TeacherWorkspace = lazy(() => import('@/modules/teacher/workspace').then((
 const AdminWorkspace = lazy(() => import('@/modules/admin/workspace').then((m) => ({ default: m.AdminWorkspace })));
 
 // Student feature pages
-const StudentHome = lazy(() => import('@/modules/student/pages/Home').then((m) => ({ default: m.StudentHome })));
-const StudentLiveSession = lazy(() => import('@/modules/student/pages/LiveSession').then((m) => ({ default: m.StudentLiveSession })));
-const StudentAnalytics = lazy(() => import('@/modules/student/pages/Analytics').then((m) => ({ default: m.StudentAnalytics })));
-const StudentLeaderboard = lazy(() => import('@/modules/student/pages/Leaderboard').then((m) => ({ default: m.StudentLeaderboard })));
-const StudentLearningSupport = lazy(() => import('@/modules/student/pages/LearningSupport').then((m) => ({ default: m.StudentLearningSupport })));
-const StudentNotifications = lazy(() => import('@/modules/student/pages/Notifications').then((m) => ({ default: m.StudentNotifications })));
-const StudentProfile = lazy(() => import('@/modules/student/pages/Profile').then((m) => ({ default: m.StudentProfile })));
+const StudentHome = lazy(() => import('@/modules/student-home/StudentHome').then((m) => ({ default: m.StudentHome })));
+const StudentLiveSession = lazy(() => import('@/modules/student-live-session/StudentLiveSession').then((m) => ({ default: m.StudentLiveSession })));
+const StudentAnalytics = lazy(() => import('@/modules/student-analytics/StudentAnalytics').then((m) => ({ default: m.StudentAnalytics })));
+const StudentLeaderboard = lazy(() => import('@/modules/student-leaderboard/StudentLeaderboard').then((m) => ({ default: m.StudentLeaderboard })));
+const StudentLearningSupport = lazy(() => import('@/modules/student-learning-support/StudentLearningSupport').then((m) => ({ default: m.StudentLearningSupport })));
+const StudentNotifications = lazy(() => import('@/modules/student-notifications/StudentNotifications').then((m) => ({ default: m.StudentNotifications })));
+const StudentProfile = lazy(() => import('@/modules/student-profile/StudentProfile').then((m) => ({ default: m.StudentProfile })));
 
 // Teacher feature pages
-const TeacherDashboard = lazy(() => import('@/modules/teacher/pages/Dashboard').then((m) => ({ default: m.TeacherDashboard })));
-const TeacherSessions = lazy(() => import('@/modules/teacher/pages/Sessions').then((m) => ({ default: m.TeacherSessions })));
-const TeacherSessionDetail = lazy(() => import('@/modules/teacher/pages/SessionDetail').then((m) => ({ default: m.TeacherSessionDetail })));
-const TeacherAnalytics = lazy(() => import('@/modules/teacher/pages/Analytics').then((m) => ({ default: m.TeacherAnalytics })));
-const TeacherStudents = lazy(() => import('@/modules/teacher/pages/Students').then((m) => ({ default: m.TeacherStudents })));
-const TeacherQuestionGeneration = lazy(() => import('@/modules/teacher/pages/QuestionGeneration').then((m) => ({ default: m.TeacherQuestionGeneration })));
-const TeacherTranscript = lazy(() => import('@/modules/teacher/pages/Transcript').then((m) => ({ default: m.TeacherTranscript })));
-const TeacherLiveMonitoring = lazy(() => import('@/modules/teacher/pages/LiveMonitoring').then((m) => ({ default: m.TeacherLiveMonitoring })));
-const TeacherInterventions = lazy(() => import('@/modules/teacher/pages/Interventions').then((m) => ({ default: m.TeacherInterventions })));
-const TeacherResources = lazy(() => import('@/modules/teacher/pages/Resources').then((m) => ({ default: m.TeacherResources })));
-const TeacherResourcesHistory = lazy(() => import('@/modules/teacher/pages/ResourcesHistory').then((m) => ({ default: m.TeacherResourcesHistory })));
-const TeacherNotifications = lazy(() => import('@/modules/teacher/pages/Notifications').then((m) => ({ default: m.TeacherNotifications })));
+const TeacherDashboard = lazy(() => import('@/modules/teacher-dashboard/TeacherDashboard').then((m) => ({ default: m.TeacherDashboard })));
+const TeacherSessions = lazy(() => import('@/modules/teacher-sessions/TeacherSessions').then((m) => ({ default: m.TeacherSessions })));
+const TeacherSessionDetail = lazy(() => import('@/modules/teacher-sessions/TeacherSessionDetail').then((m) => ({ default: m.TeacherSessionDetail })));
+const TeacherAnalytics = lazy(() => import('@/modules/teacher-analytics/TeacherAnalytics').then((m) => ({ default: m.TeacherAnalytics })));
+const TeacherStudents = lazy(() => import('@/modules/teacher-students/TeacherStudents').then((m) => ({ default: m.TeacherStudents })));
+const TeacherStudentDetail = lazy(() => import('@/modules/teacher-students/TeacherStudentDetail').then((m) => ({ default: m.TeacherStudentDetail })));
+const TeacherQuestionGeneration = lazy(() => import('@/modules/teacher-question-generation/TeacherQuestionGeneration').then((m) => ({ default: m.TeacherQuestionGeneration })));
+const TeacherTranscript = lazy(() => import('@/modules/teacher-transcript/TeacherTranscript').then((m) => ({ default: m.TeacherTranscript })));
+const TeacherLiveMonitoring = lazy(() => import('@/modules/teacher-live-monitoring/TeacherLiveMonitoring').then((m) => ({ default: m.TeacherLiveMonitoring })));
+const TeacherLiveMonitoringSession = lazy(() => import('@/modules/teacher-live-monitoring/TeacherLiveMonitoring').then((m) => ({ default: m.TeacherLiveMonitoring })));
+const TeacherInterventions = lazy(() => import('@/modules/teacher-interventions/TeacherInterventions').then((m) => ({ default: m.TeacherInterventions })));
+const TeacherResources = lazy(() => import('@/modules/teacher-resources/TeacherResources').then((m) => ({ default: m.TeacherResources })));
+const TeacherResourcesHistory = lazy(() => import('@/modules/teacher-resources/TeacherResourcesHistory').then((m) => ({ default: m.TeacherResourcesHistory })));
+const TeacherHistory = lazy(() => import('@/modules/teacher-history/TeacherHistory').then((m) => ({ default: m.TeacherHistory })));
+const TeacherEvaluationProfiles = lazy(() => import('@/modules/evaluation-profiles/EvaluationProfiles').then((m) => ({ default: m.EvaluationProfiles })));
+const TeacherNotifications = lazy(() => import('@/modules/teacher-notifications/TeacherNotifications').then((m) => ({ default: m.TeacherNotifications })));
 
 // Admin feature pages
-const AdminDashboard = lazy(() => import('@/modules/admin/pages/Dashboard').then((m) => ({ default: m.AdminDashboard })));
-const AdminReviewQueue = lazy(() => import('@/modules/admin/pages/ReviewQueue').then((m) => ({ default: m.AdminReviewQueue })));
-const AdminReviewDetail = lazy(() => import('@/modules/admin/pages/ReviewDetail').then((m) => ({ default: m.AdminReviewDetail })));
+const AdminDashboard = lazy(() => import('@/modules/admin-dashboard/AdminDashboard').then((m) => ({ default: m.AdminDashboard })));
 const AdminQuestionEditor = lazy(() => import('@/modules/admin/pages/QuestionEditor').then((m) => ({ default: m.AdminQuestionEditor })));
-const AdminPublish = lazy(() => import('@/modules/admin/pages/Publish').then((m) => ({ default: m.AdminPublish })));
-const AdminLiveControl = lazy(() => import('@/modules/admin/pages/LiveControl').then((m) => ({ default: m.AdminLiveControl })));
+const AdminPublish = lazy(() => import('@/modules/publish-quiz/PublishWizard').then((m) => ({ default: m.PublishWizard })));
+const AdminLiveControl = lazy(() => import('@/modules/live-control/LiveControl').then((m) => ({ default: m.LiveControl })));
 const AdminQuestionLibrary = lazy(() => import('@/modules/admin/pages/QuestionLibrary').then((m) => ({ default: m.AdminQuestionLibrary })));
-const AdminEvaluationProfiles = lazy(() => import('@/modules/admin/pages/EvaluationProfiles').then((m) => ({ default: m.AdminEvaluationProfiles })));
+const QuestionLibrary = lazy(() => import('@/modules/question-library/QuestionLibrary').then((m) => ({ default: m.QuestionLibrary })));
+const AdminEvaluationProfiles = lazy(() => import('@/modules/evaluation-profiles/EvaluationProfiles').then((m) => ({ default: m.EvaluationProfiles })));
 const AdminNotifications = lazy(() => import('@/modules/admin/pages/Notifications').then((m) => ({ default: m.AdminNotifications })));
+
+// Teacher question-editor (new module â€” shared component)
+const TeacherQuestionEditor = lazy(() => import('@/modules/question-editor/QuestionEditor').then((m) => ({ default: m.QuestionEditor })));
+
+// Teacher publish-quiz (Module 46)
+const TeacherPublish = lazy(() => import('@/modules/publish-quiz/PublishWizard').then((m) => ({ default: m.PublishWizard })));
+
+// Teacher question-library (Module 48)
+const TeacherQuestionLibrary = lazy(() => import('@/modules/question-library/QuestionLibrary').then((m) => ({ default: m.QuestionLibrary })));
 
 // Shared / settings
 const SettingsPage = lazy(() => import('@/modules/shared/pages/Settings').then((m) => ({ default: m.Settings })));
@@ -150,9 +162,19 @@ export const routeRegistry: RouteNode[] = [
       { id: 'teacher-session-detail', path: '/teacher/sessions/:sessionId', workspace: 'teacher', element: TeacherSessionDetail, meta: { title: 'Session', icon: Calendar } },
       { id: 'teacher-analytics', path: '/teacher/analytics', workspace: 'teacher', element: TeacherAnalytics, meta: { title: 'Analytics', icon: BarChart3 } },
       { id: 'teacher-students', path: '/teacher/students', workspace: 'teacher', element: TeacherStudents, meta: { title: 'Students', icon: Users } },
+      { id: 'teacher-student-detail', path: '/teacher/students/:studentId', workspace: 'teacher', element: TeacherStudentDetail, meta: { title: 'Student', icon: Users } },
       { id: 'teacher-question-generation', path: '/teacher/question-generation', workspace: 'teacher', element: TeacherQuestionGeneration, meta: { title: 'Question Generation', icon: ClipboardList } },
       { id: 'teacher-transcript', path: '/teacher/transcript', workspace: 'teacher', element: TeacherTranscript, meta: { title: 'Transcript', icon: FileText } },
-      { id: 'teacher-live-monitoring', path: '/teacher/live-monitoring', workspace: 'teacher', element: TeacherLiveMonitoring, meta: { title: 'Live Monitoring', icon: Activity } },
+      {
+        id: 'teacher-live-monitoring',
+        path: '/teacher/live-monitoring',
+        workspace: 'teacher',
+        element: TeacherLiveMonitoring,
+        meta: { title: 'Live Monitoring', icon: Activity },
+        children: [
+          { id: 'teacher-live-monitoring-session', path: '/teacher/live-monitoring/:sessionId', workspace: 'teacher', element: TeacherLiveMonitoringSession, meta: { title: 'Live Monitoring', icon: Activity } },
+        ],
+      },
       { id: 'teacher-interventions', path: '/teacher/interventions', workspace: 'teacher', element: TeacherInterventions, meta: { title: 'Interventions', icon: Send } },
       {
         id: 'teacher-resources',
@@ -164,7 +186,12 @@ export const routeRegistry: RouteNode[] = [
           { id: 'teacher-resources-history', path: '/teacher/resources/history', workspace: 'teacher', element: TeacherResourcesHistory, meta: { title: 'Resources History', icon: History } },
         ],
       },
+      { id: 'teacher-question-editor', path: '/teacher/question-editor', workspace: 'teacher', element: TeacherQuestionEditor, meta: { title: 'Question Editor', icon: FileText } },
+      { id: 'teacher-question-library', path: '/teacher/question-library', workspace: 'teacher', element: QuestionLibrary, meta: { title: 'Question Library', icon: Library } },
+      { id: 'teacher-publish', path: '/teacher/publish', workspace: 'teacher', element: TeacherPublish, meta: { title: 'Publish Quiz', icon: Send } },
+      { id: 'teacher-history', path: '/teacher/history', workspace: 'teacher', element: TeacherHistory, meta: { title: 'History', icon: History } },
       { id: 'teacher-notifications', path: '/teacher/notifications', workspace: 'teacher', element: TeacherNotifications, meta: { title: 'Notifications', icon: Bell } },
+      { id: 'teacher-evaluation-profiles', path: '/teacher/evaluation-profiles', workspace: 'teacher', element: TeacherEvaluationProfiles, meta: { title: 'Evaluation Profiles', icon: BookOpen } },
     ],
   },
 
@@ -178,8 +205,6 @@ export const routeRegistry: RouteNode[] = [
     meta: { title: 'Admin' },
     children: [
       { id: 'admin-dashboard', path: '/admin/dashboard', workspace: 'admin', element: AdminDashboard, meta: { title: 'Dashboard', icon: Home } },
-      { id: 'admin-review-queue', path: '/admin/review-queue', workspace: 'admin', element: AdminReviewQueue, meta: { title: 'Review Queue', icon: ClipboardList } },
-      { id: 'admin-review-detail', path: '/admin/review-queue/:reviewId', workspace: 'admin', element: AdminReviewDetail, meta: { title: 'Review', icon: ClipboardList } },
       { id: 'admin-question-editor', path: '/admin/question-editor', workspace: 'admin', element: AdminQuestionEditor, meta: { title: 'Question Editor', icon: FileText } },
       { id: 'admin-publish', path: '/admin/publish', workspace: 'admin', element: AdminPublish, meta: { title: 'Publish Quiz', icon: Send } },
       { id: 'admin-live-control', path: '/admin/live-control', workspace: 'admin', element: AdminLiveControl, meta: { title: 'Live Quiz Control', icon: Activity } },

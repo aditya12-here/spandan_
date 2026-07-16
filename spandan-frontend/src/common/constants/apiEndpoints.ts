@@ -108,12 +108,6 @@ export function questionDetail(id: string): string {
   return `/v1/questions/${encodeURIComponent(id)}`;
 }
 
-export const REVIEW_QUEUE = '/v1/reviews' as const;
-
-export function reviewDetail(id: string): string {
-  return `/v1/reviews/${encodeURIComponent(id)}`;
-}
-
 // ========================
 // Upload / Download
 // ========================

@@ -31,6 +31,10 @@ export const queryKeys = {
       [...queryKeys.analytics.all, 'student', studentId] as const,
     studentSummary: (studentId: string) =>
       [...queryKeys.analytics.student(studentId), 'summary'] as const,
+    studentDetail: (studentId: string) =>
+      [...queryKeys.analytics.student(studentId), 'detail'] as const,
+    studentTrends: (studentId: string, period: string) =>
+      [...queryKeys.analytics.student(studentId), 'trends', period] as const,
     leaderboard: (params: { courseId?: string; limit?: number } = {}) =>
       [...queryKeys.analytics.all, 'leaderboard', params] as const,
     historical: (params: { studentId: string; from: Iso8601Date; to: Iso8601Date }) =>
@@ -83,6 +87,52 @@ export const queryKeys = {
     list: (params: ListParams = {}) => [...queryKeys.library.all, 'list', params] as const,
     detail: (questionId: string) => [...queryKeys.library.all, 'detail', questionId] as const,
   },
+
+  /* ---------------------------------------------------------------------- */
+  /*  Teacher History                                                        */
+  /* ---------------------------------------------------------------------- */
+  teacherHistory: {
+    all: ['teacher-history'] as const,
+    timeline: (params: Record<string, unknown> = {}) =>
+      [...queryKeys.teacherHistory.all, 'timeline', params] as const,
+    sessionEvents: (sessionId: string) =>
+      [...queryKeys.teacherHistory.all, 'session-events', sessionId] as const,
+  },
+
+  /* ---------------------------------------------------------------------- */
+  /*  Learning Support                                                       */
+  /* ---------------------------------------------------------------------- */
+  learningSupport: {
+    all: ['learning-support'] as const,
+    notes: (sessionId: string) => [...queryKeys.learningSupport.all, 'notes', sessionId] as const,
+    discussions: (sessionId: string) => [...queryKeys.learningSupport.all, 'discussions', sessionId] as const,
+    resources: (sessionId: string) => [...queryKeys.learningSupport.all, 'resources', sessionId] as const,
+    repeat: (sessionId: string) => [...queryKeys.learningSupport.all, 'repeat', sessionId] as const,
+      teacherInterventions: {
+        all: ['learning-support', 'teacher-interventions'] as const,
+        publish: (sessionId: string) =>
+          [...queryKeys.learningSupport.teacherInterventions.all, 'publish', sessionId] as const,
+        acknowledgements: (sessionId: string) =>
+          [...queryKeys.learningSupport.teacherInterventions.all, 'acknowledgements', sessionId] as const,
+        effectiveness: (sessionId: string) =>
+          [...queryKeys.learningSupport.teacherInterventions.all, 'effectiveness', sessionId] as const,
+      },
+      teacherResources: {
+        all: ['learning-support', 'teacher-resources'] as const,
+        list: (sessionId: string, filters?: Record<string, unknown>) =>
+          [...queryKeys.learningSupport.teacherResources.all, 'list', sessionId, filters] as const,
+        detail: (resourceId: string) =>
+          [...queryKeys.learningSupport.teacherResources.all, 'detail', resourceId] as const,
+        categories: () =>
+          [...queryKeys.learningSupport.teacherResources.all, 'categories'] as const,
+        publishStatus: (sessionId: string) =>
+          [...queryKeys.learningSupport.teacherResources.all, 'publish-status', sessionId] as const,
+        history: (sessionId: string) =>
+          [...queryKeys.learningSupport.teacherResources.all, 'history', sessionId] as const,
+        historyDetail: (resourceId: string) =>
+          [...queryKeys.learningSupport.teacherResources.all, 'history', resourceId] as const,
+      },
+    },
 };
 
 /* -------------------------------------------------------------------------- */

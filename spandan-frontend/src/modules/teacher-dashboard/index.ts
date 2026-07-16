@@ -1,0 +1,10 @@
+export { TeacherDashboard } from './TeacherDashboard';
+export { TeacherWelcomeBanner } from './components/TeacherWelcomeBanner';
+export { DashboardSummary } from './components/DashboardSummary';
+export { ActiveSessionSummary } from './components/ActiveSessionSummary';
+export { RecentClassroomActivity } from './components/RecentClassroomActivity';
+export { PendingReviewSummary } from './components/PendingReviewSummary';
+export { NotificationSummary } from './components/NotificationSummary';
+export { QuickActionShortcuts } from './components/QuickActionShortcuts';
+export { StatCard } from './components/StatCard';
+export { relativeTime } from './utils/relativeTime';

@@ -29,7 +29,7 @@ export { GuardComposer, EnsureFocus } from './guards/GuardComposer';
 
 // Workspaces
 export { StudentWorkspace } from './workspaces/StudentWorkspace';
-export { TeacherWorkspace } from './workspaces/TeacherWorkspace';
+// TeacherWorkspace is module-owned — see @/modules/teacher/workspace
 export { AdminWorkspace } from './workspaces/AdminWorkspace';
 export { SharedWorkspace } from './workspaces/SharedWorkspace';
 export { WorkspaceLoader } from './workspaces/WorkspaceLoader';

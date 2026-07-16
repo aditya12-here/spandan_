@@ -1,3 +1,9 @@
+import '@testing-library/jest-dom/vitest';
+import { cleanup } from '@testing-library/react';
+import { afterEach } from 'vitest';
+
+afterEach(() => cleanup());
+
 // Vitest setup — runs before each test file.
 // Ensure localStorage / sessionStorage are usable in jsdom/happy-dom.
 

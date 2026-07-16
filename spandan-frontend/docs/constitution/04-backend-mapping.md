@@ -12,7 +12,7 @@
 | 2 | Auth Service | `8081` | `modules/authentication/` | REST | public + JWT |
 | 3 | Polling Service | `8082` | `modules/{student,teacher}/{live-session,sessions}/` | REST + STOMP | role-gated |
 | 4 | Question Generation | `8083` | `modules/teacher/question-generation/` | REST | TEACHER |
-| 5 | Question Review | `8084` | `modules/admin/{review-queue,question-editor}/` | REST | ADMIN |
+| ~~5~~ | ~~Question Review~~ | ~~`8084`~~ | ~~`modules/admin/{review-queue,question-editor}/`~~ | ~~REST~~ | ~~ADMIN~~ |
 | 6 | Response Service | `8085` | `modules/{student,teacher}/analytics/` | REST | role-gated |
 | 7 | Analytics Service | `8086` | `modules/{student,teacher,admin}/analytics/` | REST | role-gated |
 | 8 | Notification Service | `8087` | `core/notifications/` (planned) | REST + STOMP | JWT |
@@ -110,12 +110,8 @@ core/layout/header/NotificationArea  (bell + unread count)
 Teacher → modules/teacher/question-generation/
    ↓ POST /api/v1/questions/generate
 Question Generation Service  (AI provider)
-   ↓ Kafka → Question Review Service
-Admin → modules/admin/review-queue/
-   ↓ POST /api/v1/review/{id}/approve | /reject | /edit
-Question Review Service
    ↓
-modules/admin/publish/  POST /api/v1/quiz
+Teacher publishes directly → Available for live session
 Polling Service
    ↓
 modules/student/live-session/  subscribes to /topic/poll/{id}
@@ -316,7 +312,7 @@ A component must **never** own business state. Local `useState` is for UI (hover
 | Auth | `modules/authentication/api.ts` | (none) | hooks + `useAuthStore` |
 | Polling | `modules/<role>/<feature>/api/` | `modules/<role>/<feature>/state/` | hook + typed props |
 | Question Gen | `modules/teacher/question-generation/api/` | (none) | hook |
-| Question Review | `modules/admin/review-queue/api/` | (none) | hook |
+| ~~Question Review~~ | ~~`modules/admin/review-queue/api/`~~ | ~~(none)~~ | ~~hook~~ |
 | Response | `modules/<role>/analytics/api/` | (none) | hook |
 | Analytics | `modules/<role>/analytics/api/` | `modules/<role>/analytics/state/` | hook + `useRealtimeNumber` |
 | Notification | `core/notifications/api/` (planned) | `core/notifications/` | store + bell |

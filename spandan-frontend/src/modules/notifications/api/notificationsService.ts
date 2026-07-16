@@ -22,6 +22,7 @@ export interface NotificationsService {
   unreadCount(signal?: AbortSignal): Promise<{ count: number }>;
   markRead(id: string, signal?: AbortSignal): Promise<NotificationDTO>;
   markAllRead(signal?: AbortSignal): Promise<{ updated: number }>;
+  delete(id: string, signal?: AbortSignal): Promise<void>;
 }
 
 export const notificationsService: NotificationsService = {
@@ -47,6 +48,12 @@ export const notificationsService: NotificationsService = {
     return apiClient
       .post<{ updated: number }>('/v1/notifications/mark-all-read', undefined, { signal })
       .then((r) => r.data)
+      .catch((err) => Promise.reject(normalizeApiError(err)));
+  },
+  delete(id, signal) {
+    return apiClient
+      .delete(`/v1/notifications/${id}`, { signal })
+      .then(() => undefined)
       .catch((err) => Promise.reject(normalizeApiError(err)));
   },
 };

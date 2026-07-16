@@ -61,6 +61,7 @@ export const ROUTE_TEACHER_LIVE_MONITORING = '/teacher/live-monitoring' as const
 export const ROUTE_TEACHER_INTERVENTIONS = '/teacher/interventions' as const;
 export const ROUTE_TEACHER_RESOURCES = '/teacher/resources' as const;
 export const ROUTE_TEACHER_RESOURCES_HISTORY = '/teacher/resources/history' as const;
+export const ROUTE_TEACHER_HISTORY = '/teacher/history' as const;
 export const ROUTE_TEACHER_NOTIFICATIONS = '/teacher/notifications' as const;
 
 /** Dynamic route: teacher session detail with a specific session ID. */
@@ -74,18 +75,12 @@ export function routeTeacherSessionDetail(sessionId: string): string {
 
 export const ROUTE_ADMIN_ROOT = '/admin' as const;
 export const ROUTE_ADMIN_DASHBOARD = '/admin/dashboard' as const;
-export const ROUTE_ADMIN_REVIEW_QUEUE = '/admin/review-queue' as const;
 export const ROUTE_ADMIN_QUESTION_EDITOR = '/admin/question-editor' as const;
 export const ROUTE_ADMIN_PUBLISH = '/admin/publish' as const;
 export const ROUTE_ADMIN_LIVE_CONTROL = '/admin/live-control' as const;
 export const ROUTE_ADMIN_QUESTION_LIBRARY = '/admin/question-library' as const;
 export const ROUTE_ADMIN_EVALUATION_PROFILES = '/admin/evaluation-profiles' as const;
 export const ROUTE_ADMIN_NOTIFICATIONS = '/admin/notifications' as const;
-
-/** Dynamic route: admin review detail with a specific review ID. */
-export function routeAdminReviewDetail(reviewId: string): string {
-  return `/admin/review-queue/${encodeURIComponent(reviewId)}`;
-}
 
 // ========================
 // Shared (cross-role)

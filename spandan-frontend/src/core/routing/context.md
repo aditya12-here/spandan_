@@ -332,7 +332,6 @@ src/core/routing/
 │   └── Unauthorized.tsx             not-found / unauthorized / maintenance views
 ├── workspaces/
 │   ├── StudentWorkspace.tsx         layout-only wrapper + lazy <Outlet>
-│   ├── TeacherWorkspace.tsx
 │   ├── AdminWorkspace.tsx
 │   ├── SharedWorkspace.tsx
 │   └── WorkspaceLoader.tsx           Suspense + chunk loader
@@ -400,8 +399,6 @@ src/core/routing/
 
 /admin/*                   → AdminWorkspace    (AuthGuard + RoleGuard=[ADMIN])
   ├─ /admin/dashboard
-  ├─ /admin/review-queue
-  │   └─ /admin/review-queue/:reviewId
   ├─ /admin/question-editor
   ├─ /admin/publish
   ├─ /admin/live-control
@@ -499,7 +496,6 @@ src/core/routing/guards/SessionGuard.tsx
 src/core/routing/guards/MaintenanceGuard.tsx
 src/core/routing/guards/GuardComposer.tsx
 src/core/routing/workspaces/StudentWorkspace.tsx
-src/core/routing/workspaces/TeacherWorkspace.tsx
 src/core/routing/workspaces/AdminWorkspace.tsx
 src/core/routing/workspaces/SharedWorkspace.tsx
 src/core/routing/workspaces/WorkspaceLoader.tsx

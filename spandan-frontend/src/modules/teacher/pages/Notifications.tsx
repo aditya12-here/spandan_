@@ -1,17 +1,2 @@
-import { Card, CardBody, CardDescription, CardHeader, CardTitle } from '@/core/design-system/components/Card';
-
-export function TeacherNotifications() {
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Notifications</CardTitle>
-        <CardDescription>Recent alerts and messages.</CardDescription>
-      </CardHeader>
-      <CardBody>
-        <p className="text-body text-text-secondary m-0">Notification list will render here.</p>
-      </CardBody>
-    </Card>
-  );
-}
-
-export default TeacherNotifications;
+export { TeacherNotifications } from '@/modules/teacher-notifications/TeacherNotifications';
+export { TeacherNotifications as default } from '@/modules/teacher-notifications/TeacherNotifications';

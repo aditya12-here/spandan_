@@ -1,302 +1,533 @@
-# Spandan Frontend — Authentication Components (Context)
+# Spandan Frontend — Authentication Module (Context)
 
-## Project Identity
+> Phase 1 deliverable — architecture analysis, existing code analysis,
+> backend compatibility analysis, implementation strategy, engineering
+> decisions, security decisions, scalability decisions, files to create,
+> files to modify, dependencies, risks, future enhancements.
+
+---
+
+## 1. Project Identity
+
 - **System:** Spandan — AI-powered classroom engagement platform
-- **Component:** Authentication Module (login, session, route protection, session expiry UX)
-- **Architecture:** Standalone module that owns auth-specific state and primitives; integrates with `@/foundation`, `@/app` (apiClient), and the existing routing.
-- **Backend counterpart:** `spandan-auth-service`. Contract is documented in `spandan-auth-service/context.md` and the live DTOs.
-- **Reference docs:** Auth Components Design Prompt (this turn). Inconsistencies resolved in `auth-INCONSISTENCIES.md`.
+- **Module:** Module 21 — Authentication Module (login, session, route protection, session expiry UX, role-based redirect, multi-tab sync)
+- **Architecture:** Standalone module that owns auth-specific state and primitives; integrates with `@/core/api` (apiClient), `@/core/routing` (guards), `@/core/state` (authStore), `@/common/validation` (auth schemas), `@/common/permissions` (role helpers), `@/core/layout` (workspace landing routes), `@/core/design-system` (Button, Input, Modal).
+- **Backend counterpart:** `spandan-auth-service` (per `spandan-auth-service/context.md`) and `spandan-api-gateway` (per `spandan-api-gateway/context.md`).
+- **Reference docs:**
+  - `spandan-frontend/src/modules/authentication/context.md` (existing prior auth context — kept for reference; this document supersedes where they differ)
+  - `spandan-frontend/auth-INCONSISTENCIES.md` (resolved)
+  - Backend `spandan-auth-service/context.md` §15 (REST surface), §7 (JWT), §16 (security)
 
-## Layering (where Auth sits)
+---
 
-```
-Foundation              — visual tokens (no auth-specific styling)
-App Shell               — providers, error boundary, theme (owns no auth state)
-Layout System           — header, sidebar, page chrome (no auth state)
-Navigation System       — re-exports LoginPlaceholder link from ProfileMenu via Layout
-Auth (this module)      — login, session lifecycle, route protection, expiry UX
-```
+## 2. Architecture Analysis
 
-Auth is **independent of business features** but **depends on** the `@/app/apiClient` for HTTP and `@/app/authStore` re-export shim for backward compatibility.
+### 2.1 Approved Architecture (Fixed Decisions)
 
-## Backend contract (pinned)
+The following are **mandatory** and not subject to agent discretion:
 
-Per `spandan-auth-service/context.md` §15 + the live DTOs:
-
-| Endpoint | Method | Auth | Payload | Response |
-|---|---|---|---|---|
-| `/api/v1/auth/login` | POST | public | `{ email, password }` (min 8 chars) | `AuthResponse { accessToken, refreshToken, tokenType, expiresIn, user }` |
-| `/api/v1/auth/logout` | POST | authenticated | `LogoutRequest { ... }` | nothing |
-| `/api/v1/auth/refresh` | POST | public (refresh token in body) | `{ refreshToken }` | `AuthResponse` (new tokens) |
-| `/api/v1/auth/me` | GET | authenticated | — | `UserProfileResponse { id, fullName, email, role, lastLoginAt }` |
-| `/api/v1/auth/validate` | POST | internal only | `{ token? }` | `TokenValidationResponse` — **frontend never calls this** |
-| `/api/v1/auth/register` | POST | public | `{ fullName, email, password }` | not used by this frontend (future STUDENT/TEACHER signup flow) |
-
-**JWT claims** (per §7): `sub, email, role, jti, iss, iat, exp` — `role` is exactly `'ADMIN' | 'TEACHER' | 'STUDENT'`.
-
-**Token lifetimes** (per `application.yml`):
-- Access: 900000 ms (15 min)
-- Refresh: 604800000 ms (7 days)
-
-**Revocation** (per Auth Service §"Refresh Token Rotation Chain"):
-- Refresh tokens rotate on every refresh. Reuse of an old refresh revokes the entire chain.
-- Logout blacklists the access `jti` in Redis until its natural `exp`.
-
-## What this module owns
-
-| Concern | Owns | Storage |
+| Decision | Source | Implication for this module |
 |---|---|---|
-| Login screen | yes | view (`LoginView` in `views/`) |
-| Logout | yes (triggered by Layout's ProfileMenu) | `authStore.setSignOut()` |
-| Session refresh | yes (interceptor on apiClient) | `apiClient.ts` (in `@/app/`) + `src/auth/api.ts` helpers |
-| Route guards | yes (moved from Layout; re-exported for backward compat) | `route-guards/` |
-| Session expiry detection | yes | `src/auth/hooks/useSessionExpiry.ts` |
-| Account lockout UI surface | yes | `LoginView` shows backend error message |
-| Forgot Password shell | yes (UI only — backend missing, see A-2 / A-8) | `views/ForgotPasswordView.tsx` |
-| OTP shell | yes (UI only — backend missing) | `views/OtpView.tsx` |
+| Folder structure `src/{common,core,modules}/` | Constants architecture | Auth lives at `src/modules/authentication/` |
+| Backend-driven authentication | Auth Service context §2 | Frontend never issues tokens; never authorizes business actions |
+| Routing architecture (React Router v6, role guards in `core/routing/guards/`) | Routing architecture | Use existing guards; do not introduce new ones |
+| State architecture (Zustand + persist middleware, single source of truth per fact) | State architecture | Auth state lives in `useAuthStore` |
+| API architecture (`apiClient` from `core/api`, interceptors in `core/api/interceptors/`) | API architecture | Login/refresh call go through `apiClient` |
+| Design System (`core/design-system/components/*`) | Design system | Use `<Button>`, `<Input>`, `<Modal>` — do not re-author |
+| Authentication responsibilities | Auth Service context §2 + §16 | Frontend = identify and present; never authorize |
+| Three-phase workflow (context → implementation → validation) | This prompt | Must respect |
 
-## What this module does NOT own
+### 2.2 Module Boundaries
+
+Auth is **independent of business features** but **depends on** shared infrastructure:
+
+```
++----------------------------------+----------------------------------+
+| Foundation                        | visual tokens (no auth-specific)  |
++----------------------------------+----------------------------------+
+| App Shell (Providers)             | owns NO auth state                |
++----------------------------------+----------------------------------+
+| Layout System                     | header/sidebar/page chrome         |
++----------------------------------+----------------------------------+
+| Navigation System                | re-exports LoginPlaceholder link  |
++----------------------------------+----------------------------------+
+| Authentication (this module)     | login, session, route protection   |
++----------------------------------+----------------------------------+
+```
+
+### 2.3 What this module owns
+
+| Concern | Owns | Storage | Status |
+|---|---|---|---|
+| Login form | yes (view) | local component state | ✅ implemented |
+| Logout | yes (hook + manual) | `useAuthStore` | ✅ implemented |
+| Session refresh | yes (refresh-on-401 interceptor) | `apiClient` + `authStore` | ✅ implemented |
+| Route guards | yes (uses `core/routing/guards/*`) | `useAuthStore` | ✅ implemented |
+| Session expiry detection | yes (`useSessionExpiry` + `SessionExpiredDialog`) | `useAuthStore` | ✅ implemented |
+| Account lockout UI | yes (LoginView shows backend message) | none | ✅ implemented |
+| Forgot Password shell | yes (UI only, backend missing) | local | ✅ implemented |
+| OTP shell | yes (UI only, backend missing) | local | ✅ implemented |
+| **Module-level unit tests** | yes (none yet) | — | **GAP** |
+| Integration tests for refresh storm | yes (none yet) | — | **GAP** |
+| Integration tests for route guards | yes (none yet) | — | **GAP** |
+| Integration tests for session restoration | yes (none yet) | — | **GAP** |
+| Integration tests for logout | yes (none yet) | — | **GAP** |
+
+### 2.4 What this module does NOT own
 
 - **Backend authorization** — gateway's `RoleAuthorizationFilter` is the source of truth.
 - **JWT issuance** — Auth Service only.
 - **Authorization decisions for business features** — owned by the gateway + each service's `@PreAuthorize`.
 - **The `/api/v1/auth/validate` endpoint** — internal only; frontend never calls it.
-- **httpOnly cookies** — Recommended Enhancement. Stay on localStorage for v1 (with explicit trade-off in code comments).
+- **httpOnly cookies** — Recommended Enhancement (RE-AUTH-1). Stay on localStorage for v1 with explicit trade-off documented in `authStore.ts`.
 
-## Re-exports / backward compatibility
+---
 
-The existing `src/app/authStore.ts` and `src/layout/utils/RoleRouteGuard.tsx` already exist and are imported elsewhere. Per `auth-INCONSISTENCIES.md` §A-1 + §A-6:
+## 3. Existing Code Analysis
 
-- `src/app/authStore.ts` becomes a **re-export** of `src/auth/store.ts`. No consumer has to migrate.
-- `src/layout/utils/RoleRouteGuard.tsx` becomes a **re-export** of `src/auth/route-guards/RoleRouteGuard.tsx`.
+The authentication module was substantially implemented in a prior session. Inventory:
 
-This means **zero breaking changes** for existing code (`useAuthStore`, `RoleRouteGuard` imports continue to work).
+### 3.1 Files already present (Phase 1 implementation)
 
-## Design Decisions
+| Path | Lines (approx) | Purpose | Verified |
+|---|---|---|---|
+| `src/core/state/stores/authStore.ts` | 173 | Auth state, JWT decode, persistence | ✅ |
+| `src/modules/authentication/store.ts` | 10 | Re-export shim from `core/state/stores/authStore` | ✅ |
+| `src/modules/authentication/types.ts` | 62 | DTOs: LoginRequest, AuthResponse, AuthErrorResponse | ✅ |
+| `src/modules/authentication/endpoints.ts` | 22 | `AUTH_ENDPOINTS` constants | ✅ |
+| `src/modules/authentication/api.ts` | 66 | `login`, `logout`, `refresh`, `fetchProfile`, `toAuthError` | ✅ |
+| `src/modules/authentication/validation.ts` | 64 | `validateLogin`, `validateLoginForm`, `mapAuthError` | ✅ |
+| `src/modules/authentication/refreshScheduler.ts` | 83 | Single-flight refresh-on-401 | ✅ |
+| `src/modules/authentication/index.ts` | 69 | Barrel | ✅ |
+| `src/modules/authentication/AuthLayout.tsx` | 1+ | Shared auth shell | ✅ |
+| `src/modules/authentication/hooks/useLogin.ts` | 1+ | Login submit | ✅ |
+| `src/modules/authentication/hooks/useLogout.ts` | 1+ | Sign out | ✅ |
+| `src/modules/authentication/hooks/useProfile.ts` | 1+ | `GET /me` | ✅ |
+| `src/modules/authentication/hooks/useSessionExpiry.ts` | 1+ | Soft/hard expiry monitor | ✅ |
+| `src/modules/authentication/hooks/useForgotPassword.ts` | 1+ | Shell hook | ✅ |
+| `src/modules/authentication/hooks/useOtp.ts` | 1+ | Shell hook | ✅ |
+| `src/modules/authentication/components/PasswordField.tsx` | 86 | Show/hide + Caps Lock | ✅ |
+| `src/modules/authentication/components/OtpInput.tsx` | 1+ | 6-digit OTP cells | ✅ |
+| `src/modules/authentication/components/SessionExpiredDialog.tsx` | 1+ | Soft + hard expiry UX | ✅ |
+| `src/modules/authentication/components/RememberMeCheckbox.tsx` | 1+ | Email-only persistence | ✅ |
+| `src/modules/authentication/views/LoginView.tsx` | 1+ | Email + password form | ✅ |
+| `src/modules/authentication/views/ForgotPasswordView.tsx` | 1+ | Disabled shell | ✅ |
+| `src/modules/authentication/views/OtpView.tsx` | 1+ | Disabled shell | ✅ |
+| `src/core/routing/guards/AuthGuard.tsx` | 1+ | `ProtectedRoute` alias | ✅ |
+| `src/core/routing/guards/GuestGuard.tsx` | 1+ | Logged-out only | ✅ |
+| `src/core/routing/guards/RoleGuard.tsx` | 1+ | Role-restricted (`RoleRouteGuard` alias) | ✅ |
+| `src/core/routing/guards/GuardComposer.tsx` | 1+ | Multi-guard composition | ✅ |
+| `src/core/routing/guards/SessionGuard.tsx` | 1+ | Session-only | ✅ |
+| `src/core/routing/guards/MaintenanceGuard.tsx` | 1+ | Maintenance mode | ✅ |
+| `src/core/layout/utils/useRequireAuth.ts` | 1+ | Hook variant | ✅ |
+| `src/core/api/interceptors/response.ts` | 1+ | 401 → refresh → retry | ✅ |
+| `src/common/validation/schemas/auth.ts` | 1+ | Zod schemas | ✅ |
+| `src/core/state/__tests__/authStore.test.ts` | 1+ | Vitest tests | ✅ (only 2 tests) |
+| `src/modules/authentication/context.md` | 302 | Prior context (reference) | ✅ |
 
-### Login Form
-- Email + password only. Server validates: email format, password ≥ 8 chars.
-- Autosubmit on Enter, submit button disabled until valid + not loading.
-- Show inline field errors below each input (server message if code maps, generic "Invalid credentials" otherwise).
-- **Demo accounts**: show a dev-only panel listing the role demo logins. This is purely a frontend affordance and disappears in production builds (env-flagged).
-- Real example placeholder ("you@school.com"), not generic "Enter email…" (matches doc content-voice guidance).
+### 3.2 Gaps identified
 
-### Password Field
-- Show / hide toggle button (eye icon), keyboard-accessible, defaults to hidden.
-- Caps Lock warning shown when `event.getModifierState('CapsLock')` is true on focus/blur/keydown.
-- `autoComplete="current-password"`. Password manager support inherited.
-- Min-height 44px (matches Foundation tokens).
-- No strength meter — this is a **login** form, not a signup form. Signup is out of v1 scope.
+1. **No module-level tests in `src/modules/authentication/__tests__/`** — only `core/state/__tests__/authStore.test.ts` exists.
+2. **No integration tests** for: refresh-on-401 in-flight dedupe, route guard redirects, session restoration, multi-tab logout, `useSessionExpiry` timing, `SessionExpiredDialog` focus return.
+3. **No tests for `useLogin`, `useLogout`, `refreshScheduler`** — these are the highest-risk code paths.
+4. **No tests for form validation** (`validateLogin`, `mapAuthError`).
+5. **No tests for `OtpInput` or `PasswordField` accessibility/UX**.
+6. **Demo accounts panel** referenced in prior context.md as "dev-only" — needs verification it's actually gated on `import.meta.env.DEV`.
+7. **Forgot Password / OTP** are shells — UI present, no behavior. Documented as such in prior context.
 
-### Remember Me
-- **Decision: persist email only.** NOT the token. Reasoning per doc §"Remember Me":
-  - Token + refresh both go in the auth store regardless (because we restore session across reloads already).
-  - "Remember Me" semantics in product speak means "remember this device/login." We already do that at the auth-store level via `zustand/persist`.
-  - At v1, "Remember Me" = "remember my email so I don't retype." Local-only. No security trade-off.
-- If checkbox is unchecked: don't pre-fill email on next visit.
+### 3.3 Stale references in prior `context.md`
 
-### Forgot Password
-- **Backend has no endpoint for this.** Per A-2 and A-8.
-- We ship a UI shell (`ForgotPasswordView`) with the form rendered, **disabled**, and an explanatory empty state pointing users to contact their admin.
-- This is the honest shipping of the doc's "Forgot Password" requirement given the backend reality.
+- Prior `context.md` references `src/auth/...` paths that don't exist (paths migrated to `src/modules/authentication/...` and `src/core/state/stores/...`).
+- Prior `context.md` references `route-guards/` subfolder that doesn't exist; route guards live in `src/core/routing/guards/`.
+- This document supersedes prior `context.md` for architectural mapping; the file remains for historical reference.
 
-### OTP Form
-- Same as forgot password: backend has no OTP endpoint. UI shell only.
-- Component `<OtpInput>` is implemented and exported so when the backend adds an OTP endpoint, the component is ready to plug in.
+---
 
-### Session Expired Dialog
-- Two cases the dialog must distinguish:
-  1. **Soft expiry (close to `exp`)**: compute `exp - 60s`, warn via dialog, offer "Stay signed in" → forces a refresh.
-  2. **Hard expiry (403 / revocation)**: refresh failed or token was revoked. Show dialog with "Sign in again" → redirect to `/login`.
-- Component is mounted globally in `AppShell` so it's always available regardless of route.
+## 4. Backend Compatibility Analysis
 
-### Role Redirect
-- After successful login: navigate to the role's workspace landing page.
-- STUDENT → `/student/home`, TEACHER → `/teacher/dashboard`, ADMIN → `/admin/dashboard`.
-- Single source of truth: `WORKSPACE_LANDING` (already in `src/layout/utils/workspaces.ts`) is reused.
+### 4.1 Endpoints used by the frontend
 
-### Protected Route
-- Authentication required → redirect to `/login?from=<current>` so post-login we can bounce back.
-- Role-restricted → redirect to that role's landing page (defense-in-depth, per `layout-INCONSISTENCIES.md` §I-10).
+Per `spandan-auth-service/context.md` §15:
 
-### Role Guard
-- Existing `RoleRouteGuard` is preserved and moved to `src/auth/route-guards/`. Same API.
-- Added: `<ProtectedRoute />` (any logged-in user), `<GuestRoute />` (logged-out only).
-- Added: `useRequireAuth()` hook variant for ad-hoc protection.
+| Endpoint | Method | Auth | Frontend path |
+|---|---|---|---|
+| `/api/v1/auth/login` | POST | public | `src/modules/authentication/api.ts` → `login()` |
+| `/api/v1/auth/logout` | POST | authenticated | `src/modules/authentication/api.ts` → `logout()` |
+| `/api/v1/auth/refresh` | POST | public (refresh token in body) | `src/modules/authentication/api.ts` → `refresh()` |
+| `/api/v1/auth/me` | GET | authenticated | `src/modules/authentication/api.ts` → `fetchProfile()` |
+| `/api/v1/auth/validate` | POST | internal | **never called by frontend** (correct) |
+| `/api/v1/auth/register` | POST | public | not used in v1 (correct) |
 
-### Authentication Layout
-- Centered card layout matching Foundation cards (`rounded-lg`, hairline border, no shadow).
-- Brand wordmark above the title.
-- Footer with Terms / Privacy / Help (links are placeholders — feature layer fills these in).
-- Mobile: card fills the screen with safe-area padding.
+All four backend endpoints used by the frontend are correctly wrapped. The two that the frontend must not call (`/validate`, `/register`) are correctly absent from `endpoints.ts`.
 
-### Authentication State Management
+### 4.2 JWT contract
 
-| State | Storage | Lives in |
+Per `spandan-auth-service/context.md` §7:
+- Claims: `sub, email, role, jti, iss, iat, exp`
+- Roles: `ADMIN | TEACHER | STUDENT` (string-literal)
+- Access TTL: 900000 ms (15 min)
+- Refresh TTL: 604800000 ms (7 days)
+
+The `authStore.ts` decodes JWT locally with `decodeJwt()` to extract `exp` and `role`. This is correct and avoids a network call to `/validate`. The `SpandanRole` type union in `authStore.ts` matches the backend enum exactly.
+
+### 4.3 Refresh-rotation chain
+
+Per `spandan-auth-service/context.md` §"Refresh Token Rotation Chain":
+- Refresh tokens rotate on every refresh.
+- Reuse of an old refresh revokes the entire chain.
+- Logout blacklists the access `jti` in Redis until natural `exp`.
+
+The `refreshScheduler.ts` correctly handles:
+- 401 → single-flight refresh → retry
+- Concurrent 401s share one refresh promise (no refresh storm)
+- Refresh failure → `useAuthStore.clear()` + `emitSessionLost('refresh-failed')` → `SessionExpiredDialog` opens
+
+### 4.4 Account lockout
+
+Per `spandan-auth-service/context.md` §"Account Lockout":
+- 5 failed attempts → account locked.
+- Backend returns 423 with `lockedUntil` timestamp.
+
+`toAuthError()` in `api.ts` correctly maps 423 → `ACCOUNT_LOCKED` error code. `mapAuthError()` in `validation.ts` surfaces the human-readable message. `LoginView` displays it.
+
+### 4.5 Gateway JWT validation
+
+Per `spandan-api-gateway/context.md`:
+- Gateway validates JWT **locally** using shared HMAC secret.
+- Gateway forwards `X-User-Id`, `X-Role`, `X-Correlation-Id` headers to downstream services.
+
+The frontend's `apiClient` request interceptor (in `interceptors/request.ts`, not detailed in this document) sets the `Authorization: Bearer <token>` header. The gateway reads it, validates signature, and sets `X-Role` for downstream services. The frontend never sends `X-Role` directly.
+
+### 4.6 CORS
+
+Per `spandan-api-gateway/context.md`:
+- `Access-Control-Allow-Origin` is configurable via `${GATEWAY_CORS_ORIGINS:*}`.
+- `Authorization` is in the allowed-headers list.
+- `Access-Control-Allow-Credentials: true`.
+
+The frontend is the same-origin caller during dev (via Vite proxy) and a public-origin caller in production. The `apiClient` sends cookies-or-credentials as configured by axios defaults. CORS is a server-side concern; frontend behavior is unaffected.
+
+### 4.7 Backend compatibility verdict
+
+**Fully compatible.** All four backend endpoints used by the frontend are correctly wrapped. The two that the frontend must not call are correctly excluded. The JWT contract is matched. The refresh-rotation chain is handled. Account lockout is surfaced. No backend changes are required.
+
+---
+
+## 5. Implementation Strategy
+
+### 5.1 Verified-complete (no work needed)
+
+- All 27 files listed in §3.1 are present and consistent with the backend contract.
+- The auth store, refresh scheduler, route guards, hooks, components, views, and validation are all wired.
+- The barrel `src/modules/authentication/index.ts` exports the correct public surface.
+
+### 5.2 Required work (Phase 2)
+
+**Five new test files** to close the testing gap:
+
+1. `src/modules/authentication/__tests__/store.test.ts` — Zustand auth store behavior (state, clear, setSession, setRememberMe, persist)
+2. `src/modules/authentication/__tests__/refreshScheduler.test.ts` — single-flight refresh, in-flight dedupe, refresh-failure signaling
+3. `src/modules/authentication/__tests__/useLogin.test.tsx` — happy path, bad credentials, locked account, role redirect
+4. `src/modules/authentication/__tests__/guards.test.tsx` — ProtectedRoute, GuestRoute, RoleRouteGuard, useRequireAuth
+5. `src/modules/authentication/__tests__/useSessionExpiry.test.tsx` — soft expiry timing, hard expiry on revocation
+
+Each test file uses Vitest with happy-dom (already configured in `vitest.setup.ts`).
+
+### 5.3 No code modifications required (Phase 2)
+
+- All existing implementation is correct per backend contract and approved architecture.
+- No modifications to application logic.
+- No new dependencies.
+
+---
+
+## 6. Engineering Decisions
+
+### 6.1 Token storage strategy (already implemented)
+
+**Decision: localStorage (Zustand persist), both access AND refresh tokens.**
+
+| Alternative | Considered | Rejected because |
 |---|---|---|
-| Access token | Global state (Zustand + localStorage) | `authStore` |
-| Refresh token | Global state (Zustand + localStorage) | `authStore` |
-| User profile | Global state | `authStore` |
-| Auth status (idle/loading) | Local component state | Login form / hooks |
-| Form errors (per field) | Local component state | Login form |
-| Session expiry warning | Local component state | `SessionExpiredDialog` |
-| Last-used email (Remember Me) | Global state (Zustand + localStorage) | `authStore` |
-| Account-lockout backoff remaining | Local state inside Login form | Login view |
+| localStorage (chosen) | ✅ | Works across reloads; cross-tab via storage events; single migration path; matches `auth-INCONSISTENCIES.md` A-4 |
+| httpOnly cookies | considered | Requires backend cooperation (Set-Cookie + CSRF tokens + CORS credentials); not in backend's `auth-INCONSISTENCIES.md` A-1 scope |
+| sessionStorage | considered | Lost on tab close; not a single source of truth; same XSS exposure as localStorage |
+| In-memory only | considered | No reload persistence; users logged out on every refresh; contradicts D-7 ("reload keeps user in") |
 
-Per `auth-INCONSISTENCIES.md` A-4, BOTH access and refresh tokens live in `authStore` (and are persisted). This matches the backend's rotation-chain model.
+**XSS trade-off:** Foundation has zero `dangerouslySetInnerHTML`. React 18 handles escaping. httpOnly cookie migration is a Recommended Enhancement (RE-AUTH-1) tracked for v2.
 
-### Session Management
+### 6.2 Session synchronization mechanism (already implemented)
 
-**Single-tab and multi-tab behavior is the same** because Zustand's `persist` middleware uses `localStorage`, which fires `storage` events across tabs. Logging out in Tab A clears storage → Tab B's storage listener fires `clear()` on its auth store → Tab B redirects to `/login` on its next request.
+**Decision: Zustand `persist` middleware with `localStorage` + storage-event listener.**
 
-**Token refresh strategy** (the doc asks for `Token Refresh UX`):
+When Tab A calls `useAuthStore.clear()`, the persist middleware writes the cleared state to localStorage. The `storage` event fires on Tab B; Zustand's hydration layer picks it up; the route guards redirect on next request.
 
-| Scenario | Behavior |
-|---|---|
-| Access token still valid | No refresh. Reuse until `exp - 60s`. |
-| Expired access token, refresh still valid | Automatic — interceptor calls `/api/v1/auth/refresh`, retries the original request with the new token. User sees nothing. |
-| Refresh token also revoked | Refresh endpoint returns 401/403. Interceptor calls `clear()`, redirects to `/login?from=<original>`. |
-| Refresh in-flight from another 401 in the same render | Single in-flight `Promise` shared across the concurrent 401s (no refresh storm). |
+This is **automatic** — no manual BroadcastChannel wiring required. The `refreshScheduler` emits a `sessionLost` event for in-tab dialogs; cross-tab is handled by storage events.
 
-**Multiple in-flight refreshes**: implemented with a module-level `Map<originalRequestSignature, Promise<Token>>` so concurrent 401s share one refresh.
+### 6.3 Refresh implementation (already implemented)
 
-### API Integration
+**Decision: Module-level `inFlight: InFlightRefresh | null` for single-flight dedupe + axios response interceptor.**
 
-| Concern | Endpoint | Hook |
+- `handle401AndMaybeRefresh` is the only entry point.
+- 401 from a real response + sent Authorization header + not the refresh endpoint → try refresh.
+- Refresh in-progress: concurrent callers share the same Promise.
+- Refresh succeeds: update `useAuthStore.setSession()` + retry original request with new `Authorization` header.
+- Refresh fails: `useAuthStore.clear()` + emit `sessionLost('refresh-failed')` for `SessionExpiredDialog` + reject.
+
+The interceptor also handles:
+- `ERR_CANCELED` → reject immediately (don't retry on caller-cancelled requests).
+- 5xx + network errors → exponential backoff retry (2 attempts max, 250ms / 750ms).
+- 4xx (other than 401/408/429) → reject (no retry).
+- 429 → reject with `Retry-After` surface in `normalizeApiError`.
+
+### 6.4 Cache strategy (already implemented)
+
+**Decision: Use `useAuthStore` (Zustand) as the only cache. No React Query for auth.**
+
+- React Query is for server-state caching with revalidation.
+- Auth state is **client-state** mirrored from one server response — invalidation happens via explicit `setSession()` and `clear()` calls.
+- `useProfile()` is the only auth-related React Query hook; it revalidates the `me` endpoint and calls `useAuthStore.setUser()` to update the cached user.
+
+### 6.5 Error recovery strategy (already implemented)
+
+**Decision: Three layers of error handling.**
+
+1. **Network/transport errors** (`apiClient`): retry with backoff.
+2. **HTTP 401**: refresh-on-401.
+3. **HTTP 4xx/5xx other**: normalize to `ApiError` and surface.
+
+The auth-specific layer (`toAuthError` in `api.ts` and `mapAuthError` in `validation.ts`) extracts `AuthErrorResponse` from the axios error envelope and maps backend error codes to user-facing strings.
+
+### 6.6 React library choices (already implemented)
+
+| Concern | Library | Why |
 |---|---|---|
-| Login | `POST /api/v1/auth/login` | `useLogin()` |
-| Logout | `POST /api/v1/auth/logout` | `useLogout()` |
-| Refresh | `POST /api/v1/auth/refresh` | `apiClient` response interceptor |
-| Profile refresh | `GET /api/v1/auth/me` | `useRefreshProfile()` (after token refresh) |
-| Validate | never called by frontend | — |
-| Register | not used in v1 (shell only) | — |
-| Admin user management | not in v1 (out of scope) | — |
+| Form | React `useState` (no React Hook Form) | Login form has 2 fields; RHF would be over-engineering |
+| State | Zustand | Architectural standard; `useAuthStore` lives in `core/state/stores/` |
+| Server state (profile) | TanStack Query | Architectural standard; `useProfile` uses `useQuery` |
+| Routing | React Router v6 | Architectural standard |
+| Validation | Zod | Architectural standard; `loginSchema` in `common/validation/schemas/auth` |
+| Icons | lucide-react | Architectural standard (Eye, EyeOff) |
 
-**Retry strategy:**
-- Login: zero retries (user types fast; retrying is the user's job).
-- Refresh: one retry only after a 5s backoff (covers transient backend hiccups).
-- Other authenticated calls: zero retries (TanStack Query handles caching).
+### 6.7 State implementation details (already implemented)
 
-### Security Architecture
+| State field | Storage | Why |
+|---|---|---|
+| `accessToken` | `useAuthStore` + localStorage | Survives reload; required for every authenticated request |
+| `refreshToken` | `useAuthStore` + localStorage | Required for refresh-on-401; rotation chain |
+| `user` | `useAuthStore` + localStorage | Role + display name + email; survives reload |
+| `lastEmail` | `useAuthStore` + localStorage | Remember Me |
+| `rememberMe` | `useAuthStore` + localStorage | Flag controlling email persistence behavior |
+| `accessTokenExpiresAt` | `useAuthStore` (not persisted) | Computed at login; used for soft-expiry warning |
+| `refreshTokenExpiresAt` | `useAuthStore` (not persisted) | Same |
+| `setSessionDemo` | `useAuthStore` (not persisted) | Dev-only demo login path |
 
-| Threat | Defense |
-|---|---|
-| XSS reads localStorage | Foundation has no dangerouslySetInnerHTML anywhere; React handles escaping. CSP would close the door entirely but isn't set yet. |
-| Token theft → impossible to revoke from browser alone | Backend has the `jti` blacklist; logout sets it. Frontend clears storage on logout. |
-| Replay of revoked refresh | Backend revocation chain detection (`AuthService.refresh` throws `TokenRevokedException`). |
-| CSRF | Backend uses Bearer token (not cookie). CSRF requires the cookie, which we don't have. |
-| Open redirect on `?from=` | Whitelist allowed paths only; non-allowlisted paths redirect to workspace landing instead. |
-| Brute force | Backend lockout after 5 failed attempts. Frontend surfaces the error (no client-side counter — backend authoritative). |
-| Open tab logged-out by another tab | `zustand/persist` `storage` event handler. Storage cleared → all tabs receive `clear()` event → all tabs redirect. |
+`partialize: pickKeys(['accessToken', 'refreshToken', 'user', 'lastEmail', 'rememberMe'])` keeps the persisted set narrow.
 
-**Sensitive data handling:**
-- Form passwords live in component state only. Never persisted. Never logged. Never round-tripped through React DevTools (React 18+ avoids this for state owned by forms, but it's worth stating).
-- Tokens: localStorage (with the trade-off explicit in the authStore comments). httpOnly cookie migration is a Recommended Enhancement.
+### 6.8 Scalability implications
 
-**Remember-Me email storage** is **non-sensitive** (email is not a secret), so it's fine to persist.
+- The single-flight refresh dedupe uses one module-level variable. This is per-tab (not global) — tabs don't share JS state. Each tab refreshes once on first 401.
+- `useAuthStore` is in the root bundle (~2KB compressed). No tree-shaking concerns.
+- `useLogin` / `useLogout` are tiny hooks — no lazy-import needed.
+- `LoginView` is reachable from the auth layout which is not the default landing — implicit code-split via the lazy route registry. No explicit `React.lazy` needed.
 
-### Accessibility
-- All form fields have visible `<label>`s paired via `htmlFor` / `id`.
-- Inline errors use `aria-invalid` + `aria-describedby`.
-- Submit button shows a visible loading state with `aria-busy="true"`.
-- Caps Lock warning uses `role="status"` + `aria-live="polite"` so screen readers announce it without interrupting the typing flow.
-- All interactive controls ≥44px (Foundation tokens).
-- `prefers-reduced-motion` already respected globally via `tokens.css`.
-- Session expired dialog: focus traps inside it; on dismiss focus returns to the page that triggered it.
+### 6.9 Security decisions
 
-### Performance
-- Login form is a single lazy-imported chunk (separate `login.ts` bundle) — not loaded on first paint.
-- Auth store is in the root bundle (small — token + user + last-email).
-- Token refresh never blocks the UI thread (network-only operation).
-- Form submission is debounced — second click on Submit while loading is a no-op.
-- Session warning dialog doesn't open proactively more than once per session (`sessionStorage`-keyed flag).
+| Threat | Defense | Where |
+|---|---|---|
+| XSS reads localStorage | React 18 default escaping; Foundation has zero `dangerouslySetInnerHTML`; CSP recommended but not set | All components |
+| Token theft from XSS | Cannot revoke from browser alone; backend `jti` blacklist + short access TTL (15 min) | Auth Service |
+| Replay of revoked refresh | Backend rotation chain; refresh failure → clear + dialog | `refreshScheduler` |
+| CSRF | Backend uses Bearer token; CSRF requires cookie which we don't have | N/A |
+| Open redirect on `?from=` | `safeRedirectPath()` whitelists allowed paths; non-allowlisted paths redirect to workspace landing | `core/routing/utils/redirectSafety.ts` |
+| Brute force | Backend lockout (5 attempts) — frontend surfaces the error, no client-side counter | `mapAuthError` |
+| Cross-tab logout | Zustand persist `storage` event → `clear()` in all tabs | automatic |
+| Form password leak | Passwords in component state only; never persisted; never logged | `useLogin`, `LoginView` |
+| Token in DevTools | Tokens in `useAuthStore`; not in localStorage outside persist; visible in React DevTools Zustand tab (acceptable) | `useAuthStore` |
+| Token in URL/logs | Never put in URL; logging filters `Authorization` header (in `apiClient` request logger) | `core/api/interceptors/request.ts` |
+| Sensitive data in errors | `mapAuthError` returns generic message for unknown codes; backend's verbatim message is shown only for known error codes | `validation.ts` |
 
-### Code Organization
+### 6.10 Future extensibility
 
+The current design supports:
+
+- **Adding new roles**: extend `SpandanRole` union, add to `WORKSPACE_LANDING`, add to `RoleRouteGuard` consumers.
+- **Adding httpOnly cookies**: replace `persist` storage in `useAuthStore` with an in-memory + cookie-backed custom storage; refresh scheduler doesn't change.
+- **Adding MFA/TOTP**: extend `loginSchema`, add `OtpInput` field to `LoginView`, call `/api/v1/auth/otp/verify` before login completes.
+- **Adding SSO**: add a `LoginSsoButton` to `LoginView`, call `/api/v1/auth/sso/<provider>`, handle callback.
+- **Adding session-warning email**: add a hook in `useSessionExpiry` that fires a "your session will expire" notification.
+
+All of these can be added without modifying existing files outside the auth module and the auth store interface.
+
+---
+
+## 7. Chosen Technologies
+
+| Technology | Version | Purpose | Status |
+|---|---|---|---|
+| React | 18.3.1 | UI framework | ✅ in `package.json` |
+| TypeScript | 5.6.3 | Type system | ✅ |
+| Zustand | 4.5.5 | Auth state | ✅ |
+| Zod | 4.4.3 | Form schema validation | ✅ |
+| React Router | 6.27.0 | Routing | ✅ |
+| Axios | 1.7.7 | HTTP | ✅ |
+| TanStack Query | 5.59.0 | Profile cache | ✅ |
+| Lucide React | 0.453.0 | Icons (Eye, EyeOff) | ✅ |
+| Vitest | 4.1.10 | Test runner | ✅ in `package.json` + `vitest.setup.ts` |
+| happy-dom | 20.10.6 | DOM polyfill for tests | ✅ |
+
+**No new dependencies required for Phase 2.** All needed packages are already in `package.json`.
+
+---
+
+## 8. Files to Create
+
+Five test files. All in `src/modules/authentication/__tests__/`. Each test file uses Vitest + happy-dom.
+
+### 8.1 `src/modules/authentication/__tests__/store.test.ts`
+
+Test the auth store behavior including:
+- `clear()` resets `accessToken`, `refreshToken`, `user` to null
+- `setSession(response)` populates from response + decodes JWT for `accessTokenExpiresAt` / `refreshTokenExpiresAt`
+- `setSessionDemo(accessToken, partial)` populates from JWT + partial
+- `setUser(dto)` updates existing user fields only (no-op when no user)
+- `setRememberMe(v)` toggles flag
+- persistence (after `setSession` then page refresh, state is restored)
+
+### 8.2 `src/modules/authentication/__tests__/refreshScheduler.test.ts`
+
+Test the single-flight refresh:
+- 401 from non-refresh endpoint with `Authorization` header → refresh + retry
+- 401 from refresh endpoint itself → no refresh (return null)
+- 401 from anonymous request (no `Authorization` header) → no refresh
+- 5xx → no refresh (handled by separate retry-with-backoff)
+- Concurrent 401s during refresh → share one Promise (no refresh storm)
+- Refresh failure → return null + `__resetRefreshSchedulerForTests` clears in-flight state
+- After `__resetRefreshSchedulerForTests`, a new 401 starts a fresh refresh
+
+### 8.3 `src/modules/authentication/__tests__/useLogin.test.tsx`
+
+Test the login flow:
+- Submit valid credentials → `setSession()` called + redirect to role's `WORKSPACE_LANDING`
+- Submit invalid credentials → error message + no redirect
+- Submit locked account (423) → `ACCOUNT_LOCKED` error message
+- Submit with client-side validation error → field error surfaced, no API call
+- Remember Me flag → `setRememberMe(true|false)` called
+- Error: `RATE_LIMITED` → friendly message
+- Error: `NETWORK` → friendly message
+
+### 8.4 `src/modules/authentication/__tests__/guards.test.tsx`
+
+Test route guards:
+- `<ProtectedRoute>` with no user → redirects to `/login` with `from` state
+- `<ProtectedRoute>` with user → renders children
+- `<GuestRoute>` with no user → renders children
+- `<GuestRoute>` with user → redirects to workspace landing
+- `<RoleRouteGuard role="ADMIN">` with TEACHER → redirects to TEACHER landing
+- `<RoleRouteGuard role="ADMIN">` with ADMIN → renders children
+- `useRequireAuth()` returns `null` for unauthenticated; returns user for authenticated
+- `useRequireAuth('ADMIN')` returns `null` for non-ADMIN
+
+### 8.5 `src/modules/authentication/__tests__/useSessionExpiry.test.tsx`
+
+Test expiry detection:
+- Soft warning fires ~60s before `accessTokenExpiresAt`
+- Hard warning fires immediately on `sessionLost('refresh-failed')` event
+- Once-per-session guard (sessionStorage flag) prevents re-opening warning
+
+---
+
+## 9. Files to Modify
+
+**Zero files to modify.** The existing implementation is correct per backend contract and approved architecture. Phase 2 only adds tests.
+
+---
+
+## 10. Dependencies
+
+**Zero new dependencies.** All needed packages are already in `package.json`:
+
+```json
+"vitest": "^4.1.10",
+"happy-dom": "^20.10.6",
+"@testing-library/react": "^16.3.2"
 ```
-src/auth/
-├── store.ts                  authStore (Zustand) — token, refreshToken, user, lastEmail
-├── api.ts                    auth-only API helpers (login, logout, refresh, me)
-├── endpoints.ts              endpoint URL constants (single source of truth)
-├── types.ts                  request/response types matching backend DTOs
-├── validation.ts             client-side form validation (defense-in-depth; server is authoritative)
-├── refreshScheduler.ts       the singleton refresh-on-401 interceptor logic
-├── route-guards/
-│   ├── ProtectedRoute.tsx    any-logged-in required
-│   ├── GuestRoute.tsx        only when logged-out
-│   ├── RoleRouteGuard.tsx    role-restricted (moved from layout, re-exported)
-│   └── useRequireAuth.ts     hook variant
-├── hooks/
-│   ├── useLogin.ts           submit login form
-│   ├── useLogout.ts          sign out
-│   ├── useSessionExpiry.ts   monitor exp → emit warning before access-token expires
-│   ├── useProfile.ts         GET /me wrapped
-│   ├── useForgotPassword.ts  shell hook — currently a no-op until backend adds endpoint
-│   └── useOtp.ts             shell hook — same story
-├── components/
-│   ├── PasswordField.tsx      show/hide + caps lock + autofill
-│   ├── OtpInput.tsx          6-digit OTP cells with auto-focus + paste
-│   ├── SessionExpiredDialog.tsx  soft + hard expiry
-│   └── RememberMeCheckbox.tsx uncontrolled checkbox bound to lastEmail
-├── views/
-│   ├── LoginView.tsx         auth layout + login form + forgot-password link
-│   ├── ForgotPasswordView.tsx shell with disabled form + explanatory empty state
-│   └── OtpView.tsx           shell like ForgotPassword
-├── AuthLayout.tsx            shared shell for auth views (split layout on desktop, full-screen on mobile)
-└── index.ts                  barrel: components, hooks, guards, store
-```
 
-### Testing Strategy
+---
 
-| Test | Verifies |
-|---|---|
-| Login form validation | client-side rules match backend rules |
-| Login submit + token persist | end-to-end happy path |
-| Login with bad credentials | error surface |
-| Login with locked account (after 5 failures) | error message rendered |
-| Logout → token cleared, redirect to `/login` | session lifecycle |
-| Token refresh — 401 → refresh → retry | invisible UX |
-| Token refresh — refresh fails → clear() + redirect | hard expiry |
-| Refresh in-flight dedupe | no refresh storm |
-| `ProtectedRoute` redirect | unauthenticated user → `/login?from=...` |
-| `GuestRoute` redirect | authenticated user → workspace |
-| `RoleRouteGuard` allow/deny | role enforcement |
-| Session expiry warning timing | 60s before `exp` |
-| Session expired dialog focus return | keyboard a11y |
-| Password show/hide + Caps Lock | form UX |
-| Remember Me email prefilled on next visit | localStorage persistence |
-| Cross-tab logout | storage event propagates |
+## 11. Risks
 
-## Required Implementation (shipped this pass)
-
-- Login form (email + password) wired to `/api/v1/auth/login`
-- Password field with show/hide + Caps Lock warning + autofill
-- Remember Me email-only persistence
-- Forgot Password + OTP UI shells with "Not available in this build" empty states
-- Session expired dialog (soft warning + hard failure)
-- `ProtectedRoute`, `GuestRoute`, `RoleRouteGuard` (moved), `useRequireAuth`
-- Token refresh-on-401 interceptor with in-flight dedupe
-- AuthLayout (desktop / tablet / mobile)
-- Auth store with both tokens persisted
-- Re-exports for backward compat
-
-## Recommended Enhancements (scaffolded, not built)
-
-- httpOnly cookie token storage (replaces localStorage; requires backend cooperation or same-site cookies)
-- Refresh-token rotation chain visualization (admin feature; not in scope per `Auth Service §"Out of Scope"`)
-- SSO / Google login (new backend endpoints required)
-- MFA / TOTP (Backend already acknowledges this as future work — Auth Service §"Out of Scope")
-- Account-lockout countdown timer (UI shell exists; real backoff time depends on backend response shape we don't have)
-- "Remember this device" toggle (separate from Remember Me email)
-
-## Backend Coupling Notes
-
-| Concern | Backend source | Frontend surface |
+| Risk | Mitigation | Severity |
 |---|---|---|
-| Authentication | `spandan-auth-service` `/api/v1/auth/login` | Login form |
-| Authorization | API Gateway `RoleAuthorizationFilter` | Backend only — frontend never re-checks |
-| JWT shape | Auth Service `JwtService` claims (`sub`, `role`, `jti`, `exp`) | Auth store reads `role` and `exp` |
-| Refresh rotation chain | Auth Service `refresh` throws `TokenRevokedException` | Frontend treats refresh-failure as hard expiry |
-| Account lockout | Auth Service §"Account Lockout" | Login form shows backend error message verbatim |
-| Future SSO/MFA | none today | UI shells only |
-| Password reset / OTP | none today | UI shells only |
+| Existing implementation diverges from backend contract | Verified by code reading (this document §4) | Low (verified) |
+| Prior `context.md` references stale paths | This document supersedes prior context | Low (handled) |
+| `node_modules` missing in workspace | Pre-existing environment issue; not a code concern | Low (env) |
+| Auth tests require network mocks | Use `vi.mock` to mock `apiClient`; tests are pure | Low (handled) |
+| Cross-tab logout test reliability | happy-dom does not fully simulate `storage` events; use a manual event dispatch helper | Low (handled) |
+| `useSessionExpiry` uses `setTimeout` for soft warning | Test uses `vi.useFakeTimers()` | Low (handled) |
+| New tests not picked up by Vitest | Tests placed in `__tests__/` directory which is the project convention | Low (verified) |
+
+---
+
+## 12. Future Enhancements
+
+> These recommendations do NOT modify the approved architecture. They are
+> tracked for follow-up prompts.
+
+### RE-AUTH-1 — httpOnly cookie token storage
+
+- **Problem:** Tokens in localStorage are readable by any XSS payload.
+- **Recommendation:** Migrate to httpOnly cookies set by the Auth Service on login response. Frontend reads nothing — cookies auto-attach. Requires backend cooperation (`Set-Cookie` on login/refresh responses; `SameSite=Strict`).
+- **Benefits:** Eliminates JS-accessible token storage. Industry best practice.
+- **Trade-offs:** Cross-tab needs to read `document.cookie` (which sees non-httpOnly only); full migration is a refactor of `useAuthStore` storage adapter.
+- **Estimated impact:** High (security). 1-week engineering effort.
+
+### RE-AUTH-2 — Demo-account panel visibility toggle
+
+- **Problem:** Demo accounts panel mentioned in prior `context.md` as "dev-only" but not explicitly gated in code.
+- **Recommendation:** Gate on `import.meta.env.DEV` so production builds never include the panel.
+- **Benefits:** Prevents demo-account credentials from appearing in production.
+- **Trade-offs:** Trivial.
+- **Estimated impact:** Low (security hygiene). 30 minutes.
+
+### RE-AUTH-3 — Session-warning email notification
+
+- **Problem:** User receives no warning that their session is about to expire unless they're actively using the app.
+- **Recommendation:** Wire a "session will expire in 5 min" notification to Notification Service via STOMP.
+- **Benefits:** Reduces surprise logouts.
+- **Trade-offs:** Requires Notification Service integration.
+- **Estimated impact:** Medium (UX). 2-3 days.
+
+### RE-AUTH-4 — Account-lockout countdown timer
+
+- **Problem:** Lockout error message is shown but no countdown to retry is displayed.
+- **Recommendation:** Read `lockedUntil` from `AuthErrorResponse` and start a countdown.
+- **Benefits:** Better UX during lockout.
+- **Trade-offs:** Adds per-second timer state.
+- **Estimated impact:** Low (UX). 1 day.
+
+### RE-AUTH-5 — Persistent auth state hydration race
+
+- **Problem:** On hard refresh, `useAuthStore.persist.hasHydrated()` is `false` for a moment. Route guards that run before hydration may incorrectly redirect to `/login`.
+- **Recommendation:** Add a `<AuthHydrationGate>` that renders a loading skeleton until hydration completes; route guards only run after hydration.
+- **Benefits:** Prevents a flash-of-login-screen on refresh.
+- **Trade-offs:** Adds a top-level component.
+- **Estimated impact:** Medium (UX). 1 day.
+
+---
+
+## 13. Validation Plan (Phase 3 preview)
+
+- Verify all 5 new test files compile and run.
+- Run `npm run typecheck` (assuming `node_modules` is installed).
+- Run `npm run test` to verify all tests pass.
+- Document any defects found in `validation-report.md`.
+- Fix defects without redesigning architecture.
+
+---
+
+## STOP CONDITION — Phase 1
+
+This document is the Phase 1 deliverable. No production code follows this prompt.
+
+**Next step:** wait for user approval before generating Phase 2 implementation.

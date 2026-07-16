@@ -108,7 +108,7 @@ modules/
 ├── authentication/       store, api, refreshScheduler, hooks, components, views, route-guards
 ├── student/              pages + features (live-session, analytics, leaderboard, …)
 ├── teacher/              pages + features (sessions, interventions, question-generation, …)
-└── admin/                pages + features (review-queue, question-editor, publish, …)
+└── admin/                pages + features (question-editor, publish, …)
 ```
 
 ### Per-feature shape (recommended)

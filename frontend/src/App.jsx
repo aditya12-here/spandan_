@@ -16,6 +16,7 @@ import JoinRoomPage from './pages/JoinRoomPage'
 import RoomHistoryPage from './pages/RoomHistoryPage'
 import RoomResultsPage from './pages/RoomResultsPage'
 import ProfilePage from './pages/ProfilePage'
+import EvaluationProfilesPage from './modules/evaluation-profiles/EvaluationProfilesPage.jsx'
 import { API_URL } from './config.js'
 
 function App() {
@@ -139,6 +140,11 @@ function App() {
         <Route path="/teacher/manage-room" element={
           <ProtectedRoute allowedRoles={['teacher']}>
             <ManageRoomPage />
+          </ProtectedRoute>
+        } />
+        <Route path="/teacher/evaluation-profiles" element={
+          <ProtectedRoute allowedRoles={['teacher']}>
+            <EvaluationProfilesPage />
           </ProtectedRoute>
         } />
         <Route path="/teacher/profile" element={

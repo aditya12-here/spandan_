@@ -1,4 +1,4 @@
-import {
+﻿import {
   Home,
   BarChart3,
   Users,
@@ -64,8 +64,13 @@ const TEACHER: WorkspaceNav = {
         { id: 'teacher-students', label: 'Students', to: '/teacher/students', icon: Users },
         { id: 'teacher-analytics', label: 'Analytics', to: '/teacher/analytics', icon: BarChart3, keywords: ['performance', 'engagement'] },
         { id: 'teacher-question-generation', label: 'Question Generation', to: '/teacher/question-generation', icon: ClipboardList, keywords: ['ai', 'create'] },
+        { id: 'teacher-question-library', label: 'Question Library', to: '/teacher/question-library', icon: Library, keywords: ['browse', 'reuse', 'published'] },
+        { id: 'teacher-question-editor', label: 'Question Editor', to: '/teacher/question-editor', icon: FileText, keywords: ['author', 'create', 'manual'] },
+        { id: 'teacher-publish', label: 'Publish Quiz', to: '/teacher/publish', icon: Send, keywords: ['publish', 'quiz', 'session'] },
         { id: 'teacher-transcript', label: 'Transcript', to: '/teacher/transcript', icon: FileText },
+        { id: 'teacher-history', label: 'History', to: '/teacher/history', icon: History, keywords: ['timeline', 'past'] },
         { id: 'teacher-interventions', label: 'Interventions', to: '/teacher/interventions', icon: Send, keywords: ['recommendation', 'action'] },
+        { id: 'teacher-evaluation-profiles', label: 'Evaluation Profiles', to: '/teacher/evaluation-profiles', icon: BookOpen, keywords: ['rubric', 'weight', 'grading'] },
         {
           id: 'teacher-resources',
           label: 'Resources',
@@ -90,7 +95,6 @@ const ADMIN: WorkspaceNav = {
       defaultOpen: true,
       items: [
         { id: 'admin-dashboard', label: 'Dashboard', to: '/admin/dashboard', icon: Home, end: true },
-        { id: 'admin-review-queue', label: 'Review Queue', to: '/admin/review-queue', icon: ClipboardList, keywords: ['pending', 'approve'] },
         { id: 'admin-question-editor', label: 'Question Editor', to: '/admin/question-editor', icon: FileText, keywords: ['author'] },
         { id: 'admin-publish', label: 'Publish Quiz', to: '/admin/publish', icon: Send },
         { id: 'admin-live-control', label: 'Live Quiz Control', to: '/admin/live-control', icon: Activity },

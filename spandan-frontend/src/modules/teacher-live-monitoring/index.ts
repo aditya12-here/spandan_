@@ -1,0 +1,18 @@
+export { TeacherLiveMonitoring } from './TeacherLiveMonitoring';
+export { LiveMonitoringHeader } from './components/LiveMonitoringHeader';
+export { LiveMonitoringEmptyState } from './components/LiveMonitoringEmptyState';
+export { ConnectionBanner } from './components/ConnectionBanner';
+export { AttendanceWidget } from './components/AttendanceWidget';
+export { ResponseDistributionWidget } from './components/ResponseDistributionWidget';
+export { ParticipationWidget } from './components/ParticipationWidget';
+export { LeaderboardWidget } from './components/LeaderboardWidget';
+export { QuestionControlBar } from './components/QuestionControlBar';
+export { useLiveMonitoring } from './hooks/useLiveMonitoring';
+export { useLiveMonitoringStats } from './hooks/useLiveMonitoringStats';
+export { useLiveMonitoringAttendance } from './hooks/useLiveMonitoringAttendance';
+export { useLiveMonitoringLeaderboard } from './hooks/useLiveMonitoringLeaderboard';
+export { useQuestionControl } from './hooks/useQuestionControl';
+export { liveMonitoringService } from './api/liveMonitoringService';
+export type { LiveSessionStateDTO, AttendanceSnapshotDTO, LeaderboardSnapshotDTO } from './api/liveMonitoringService';
+export { useLiveSessionState, useAttendanceSnapshot, useLeaderboardSnapshot } from './api/queries';
+export { useShowQuestionMutation, useCloseQuestionMutation, useAdvanceQuestionMutation } from './api/mutations';

@@ -12,18 +12,12 @@ import type { QuickAction } from './QuickActionButton';
 const ACTIONS_REGISTRY: Record<string, QuickAction[]> = {
   dashboard: [
     { id: 'start-session', label: 'Start session', roles: ['TEACHER'] },
-    { id: 'review-queue', label: 'Review queue', roles: ['ADMIN'] },
     { id: 'join-session', label: 'Join session', roles: ['STUDENT'] },
   ],
   session: [
     { id: 'end-session', label: 'End session', roles: ['TEACHER'] },
     { id: 'launch-quiz', label: 'Launch quiz', roles: ['TEACHER', 'ADMIN'] },
     { id: 'leave-session', label: 'Leave session', roles: ['STUDENT'] },
-  ],
-  review: [
-    { id: 'approve', label: 'Approve', roles: ['ADMIN'] },
-    { id: 'reject', label: 'Reject', roles: ['ADMIN'] },
-    { id: 'edit', label: 'Edit', roles: ['ADMIN'] },
   ],
 };
 

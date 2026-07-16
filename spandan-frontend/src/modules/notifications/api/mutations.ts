@@ -26,6 +26,16 @@ export function useMarkReadMutation() {
   });
 }
 
+export function useDeleteNotificationMutation() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => notificationsService.delete(id),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: queryKeys.notifications.all });
+    },
+  });
+}
+
 export function useMarkAllReadMutation() {
   const qc = useQueryClient();
   return useMutation({

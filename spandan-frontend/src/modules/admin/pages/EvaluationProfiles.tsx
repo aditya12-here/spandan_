@@ -1,17 +1,8 @@
-import { Card, CardBody, CardDescription, CardHeader, CardTitle } from '@/core/design-system/components/Card';
-
-export function AdminEvaluationProfiles() {
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Evaluation Profiles</CardTitle>
-        <CardDescription>Define rubrics and weightings.</CardDescription>
-      </CardHeader>
-      <CardBody>
-        <p className="text-body text-text-secondary m-0">Profile editor will render here.</p>
-      </CardBody>
-    </Card>
-  );
-}
-
-export default AdminEvaluationProfiles;
+﻿/**
+ * Admin Evaluation Profiles — re-export from the shared evaluation-profiles module.
+ *
+ * The EvaluationProfiles page is teacher-owned but admins also need access.
+ * Both roles share the same component; access control (ownership) is
+ * enforced by the backend on profile operations.
+ */
+export { EvaluationProfiles as AdminEvaluationProfiles } from '@/modules/evaluation-profiles';

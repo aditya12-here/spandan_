@@ -1,5 +1,5 @@
-/**
- * Query key factory — single source for every cache key.
+﻿/**
+ * Query key factory â€” single source for every cache key.
  *
  * Decision D-16. Each feature scopes its keys under a top-level name.
  * Barrel consumers import only what they need.
@@ -47,6 +47,11 @@ export const queryKeys = {
         params.from,
         params.to,
       ] as const,
+    classroom: (id: string) => [...queryKeys.analytics.all, 'classroom', id] as const,
+    classroomStudents: (id: string) => [...queryKeys.analytics.classroom(id), 'students'] as const,
+    classroomDistribution: (id: string) => [...queryKeys.analytics.classroom(id), 'distribution'] as const,
+    classroomTrends: (id: string) => [...queryKeys.analytics.classroom(id), 'trends'] as const,
+    classroomCohortHistory: (id: string) => [...queryKeys.analytics.classroom(id), 'cohort-history'] as const,
   },
 
   /* ---------------------------------------------------------------------- */
@@ -79,6 +84,8 @@ export const queryKeys = {
     all: ['notifications'] as const,
     list: (params: ListParams = {}) =>
       [...queryKeys.notifications.all, 'list', params] as const,
+    infinite: (limit = 20) =>
+      [...queryKeys.notifications.all, 'infinite', limit] as const,
     unreadCount: () => [...queryKeys.notifications.all, 'unread-count'] as const,
   },
 
@@ -89,6 +96,104 @@ export const queryKeys = {
     all: ['library'] as const,
     list: (params: ListParams = {}) => [...queryKeys.library.all, 'list', params] as const,
     detail: (questionId: string) => [...queryKeys.library.all, 'detail', questionId] as const,
+  },
+
+  /* ---------------------------------------------------------------------- */
+  /*  Publish Quiz                                                            */
+  /* ---------------------------------------------------------------------- */
+  publish: {
+    all: ['publish'] as const,
+    toSession: (sessionId: string) => [...queryKeys.publish.all, 'session', sessionId] as const,
+  },
+
+  /* ---------------------------------------------------------------------- */
+  /*  Students                                                               */
+  /* ---------------------------------------------------------------------- */
+  students: {
+    all: ['students'] as const,
+    classroom: (id: string) => ['students', 'classroom', id] as const,
+    detail: (studentId: string) => ['students', 'detail', studentId] as const,
+    summary: (studentId: string) =>
+      ['students', 'detail', studentId, 'summary'] as const,
+    cohortHistory: (studentId: string) =>
+      ['students', 'detail', studentId, 'cohort-history'] as const,
+  },
+
+  /* ---------------------------------------------------------------------- */
+  /*  Question Generation                                                    */
+  /* ---------------------------------------------------------------------- */
+  questionGeneration: {
+    all: ['question-generation'] as const,
+    set: (id: string) =>
+      [...queryKeys.questionGeneration.all, 'set', id] as const,
+    status: (id: string) =>
+      [...queryKeys.questionGeneration.all, 'status', id] as const,
+    list: (params: ListParams = {}) =>
+      [...queryKeys.questionGeneration.all, 'list', params] as const,
+  },
+
+  /* ---------------------------------------------------------------------- */
+  /*  Transcript                                                              */
+  /* ---------------------------------------------------------------------- */
+  transcript: {
+    all: ['transcript'] as const,
+    segments: (sessionId: string) =>
+      [...queryKeys.transcript.all, 'segments', sessionId] as const,
+    search: (sessionId: string, q: string) =>
+      [...queryKeys.transcript.all, 'search', sessionId, q] as const,
+  },
+
+  /* ---------------------------------------------------------------------- */
+  /*  Live Monitoring                                                         */
+  /* ---------------------------------------------------------------------- */
+  liveMonitoring: {
+    all: ['live-monitoring'] as const,
+    session: (sessionId: string) =>
+      [...queryKeys.liveMonitoring.all, 'session', sessionId] as const,
+    attendance: (sessionId: string) =>
+      [...queryKeys.liveMonitoring.all, 'attendance', sessionId] as const,
+    leaderboard: (sessionId: string) =>
+      [...queryKeys.liveMonitoring.all, 'leaderboard', sessionId] as const,
+  },
+
+  /* ---------------------------------------------------------------------- */
+  /*  Admin Dashboard                                                         */
+  /* ---------------------------------------------------------------------- */
+  admin: {
+    all: ['admin'] as const,
+    health: () => [...queryKeys.admin.all, 'health'] as const,
+  },
+
+  /* ---------------------------------------------------------------------- */
+  /*  Live Control                                                            */
+  /* ---------------------------------------------------------------------- */
+  liveControl: {
+    all: ['live-control'] as const,
+    sessions: () => [...queryKeys.liveControl.all, 'sessions', 'active'] as const,
+    monitoring: (sessionId: string) => [...queryKeys.liveControl.all, 'monitoring', sessionId] as const,
+    health: () => [...queryKeys.liveControl.all, 'health'] as const,
+    incidents: () => [...queryKeys.liveControl.all, 'incidents'] as const,
+    audit: (page: number) => [...queryKeys.liveControl.all, 'audit', page] as const,
+  },
+
+  /* ---------------------------------------------------------------------- */
+  /*  Evaluation Profiles                                                    */
+  /* ---------------------------------------------------------------------- */
+  evaluationProfiles: {
+    all: ['evaluation-profiles'] as const,
+    list: () => [...queryKeys.evaluationProfiles.all, 'list'] as const,
+    detail: (id: string) => [...queryKeys.evaluationProfiles.all, 'detail', id] as const,
+    metrics: () => [...queryKeys.evaluationProfiles.all, 'metrics'] as const,
+  },
+
+  /* ---------------------------------------------------------------------- */
+  /*  Question Editor                                                         */
+  /* ---------------------------------------------------------------------- */
+  questions: {
+    all: ['questions'] as const,
+    list: (params: Record<string, unknown> = {}) =>
+      [...queryKeys.questions.all, 'list', params] as const,
+    detail: (id: string) => [...queryKeys.questions.all, 'detail', id] as const,
   },
 };
 

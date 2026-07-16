@@ -60,7 +60,6 @@ export const WORKSPACE_NAV_LISTS: Record<SpandanRole, WorkspaceNavItem[]> = {
   ],
   ADMIN: [
     { to: '/admin/dashboard', label: 'Dashboard', icon: Home, end: true },
-    { to: '/admin/review-queue', label: 'Review Queue', icon: ClipboardList },
     { to: '/admin/question-editor', label: 'Question Editor', icon: FileText },
     { to: '/admin/publish', label: 'Publish Quiz', icon: Send },
     { to: '/admin/live-control', label: 'Live Quiz Control', icon: Activity },
