@@ -32,6 +32,13 @@ export default defineConfig(({ mode }) => {
         '/socket.io': {
           target: 'http://localhost:3001',
           ws: true
+        },
+        // The client connects at this path (socketStore.js) — must be proxied in dev, same as the
+        // production static server forwards it. Without this the handshake 404s through Vite and
+        // the socket can never (re)connect during local development.
+        '/spandan/socket.io': {
+          target: 'http://localhost:3001',
+          ws: true
         }
       }
     }

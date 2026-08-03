@@ -37,6 +37,9 @@ function StudentRoomPage() {
   const [sessionEnded, setSessionEnded] = useState(false) // room ended → show interstitial while we stagger navigation
   const timerIntervalRef = useRef(null)
   const resultsNavTimerRef = useRef(null)
+  // Latest past responses, mirrored for reconnect-sync reads (avoids stale-closure issues in the
+  // socket 'connect' handler, which is registered once but must read fresh answer state).
+  const pastResponsesRef = useRef([])
 
   useEffect(() => {
     if (!token || !socket) return
@@ -49,6 +52,16 @@ function StudentRoomPage() {
     }
   }, [token, socket])
 
+  // Once the room is loaded, sync live state once. If the socket was ALREADY connected at mount
+  // (e.g. a page refresh mid-poll), no 'connect' event will fire again — this initial sync restores
+  // an active poll + countdown so a refresh never loses the live question. Reconnects are handled
+  // separately by the socket 'connect' listener below.
+  useEffect(() => {
+    if (room?._id && room?.code) {
+      fetchSessionState()
+    }
+  }, [room?._id, room?.code])
+
 
 
   useEffect(() => {
@@ -58,11 +71,12 @@ function StudentRoomPage() {
       setCurrentQuestion(data)
       setSelectedOptions([])
       setSubmitted(false)
-      setTimeLeft(data.timer || 30)
-      
-      if (data.question && data.question.timeToAnswer) {
-        setTimeLeft(data.question.timeToAnswer)
-      }
+      // Server now stamps launchedAt on the broadcast; use it to show the true remaining time even
+      // when delivery is slightly delayed (e.g. right after a reconnect).
+      const tta = data.timer || data.question?.timeToAnswer || 30
+      setTimeLeft(data.launchedAt
+        ? Math.max(0, Math.ceil(tta - (Date.now() - new Date(data.launchedAt).getTime()) / 1000))
+        : tta)
       
       // Clear any existing timer
       if (timerIntervalRef.current) {
@@ -113,7 +127,11 @@ function StudentRoomPage() {
       setCurrentQuestion(question)
       setSelectedOptions([])
       setSubmitted(false)
-      setTimeLeft(question.timeToAnswer || 30)
+      // launchedAt (stamped server-side) gives an accurate countdown even for slightly-late delivery.
+      const tta = question.timeToAnswer || 30
+      setTimeLeft(question.launchedAt
+        ? Math.max(0, Math.ceil(tta - (Date.now() - new Date(question.launchedAt).getTime()) / 1000))
+        : tta)
       
       timerIntervalRef.current = setInterval(() => {
         setTimeLeft(prev => {
@@ -133,12 +151,10 @@ function StudentRoomPage() {
     }
 
     // Self-heal after a socket reconnect: the store re-joins the room automatically, but a
-    // question pushed WHILE we were briefly disconnected would have been missed. Re-pull the
-    // room's questions so any missed one surfaces without the student manually refreshing.
+    // question pushed WHILE we were briefly disconnected would have been missed. Re-sync the
+    // session state (active question + past responses) so the student recovers without a refresh.
     const handleReconnect = () => {
-      if (room?._id && user?._id) {
-        fetchPastResponses(room._id, user._id)
-      }
+      fetchSessionState()
     }
 
     socket.on('question:started', handleQuestionStarted)
@@ -219,6 +235,7 @@ function StudentRoomPage() {
       const data = await response.json()
       if (data.success && data.questions) {
         setPastResponses(data.questions)
+        pastResponsesRef.current = data.questions
         // If student has already answered polls, disable leave button
         if (data.questions.some(q => q.answered)) {
           setHasAnsweredPoll(true)
@@ -226,6 +243,59 @@ function StudentRoomPage() {
       }
     } catch (err) {
       console.error('Failed to fetch past responses:', err)
+    }
+  }
+
+  // Self-heal after a socket reconnect (and on mount, in case the socket was already connected).
+  // A question pushed WHILE the student was briefly disconnected would have been missed by the live
+  // broadcast. Pull the room's active question (if any) plus the student's responses: if a poll is
+  // still live, restore it with the correct remaining time (recomputed from launchedAt) and, if it
+  // was already answered, restore the submitted state — no manual refresh required.
+  const fetchSessionState = async () => {
+    if (!room?._id || !room?.code || !user?._id || !token) return
+    // Fetch the live poll and the student's past responses together; the responses (refreshed here,
+    // and mirrored to pastResponsesRef) determine whether the restored poll was already answered.
+    const [activeRes] = await Promise.allSettled([
+      fetch(`${API_URL}/rooms/${room.code}/active-question`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      }),
+      fetchPastResponses(room._id, user._id)
+    ])
+
+    if (activeRes.status === 'fulfilled' && activeRes.value?.ok) {
+      let data
+      try { data = await activeRes.value.json() } catch { return }
+      if (data.active && data.question?._id) {
+        const prev = pastResponsesRef.current.find(p => String(p._id) === String(data.question._id))
+        const remaining = Math.max(0, Math.ceil(data.remainingMs / 1000))
+
+        if (timerIntervalRef.current) {
+          clearInterval(timerIntervalRef.current)
+          timerIntervalRef.current = null
+        }
+        setCurrentQuestion(data.question)
+        setTimeLeft(remaining)
+        if (prev?.answered) {
+          setSubmitted(true)
+          setSelectedOptions(prev.selectedOptions || (prev.selectedOption != null ? [prev.selectedOption] : []))
+        } else {
+          setSubmitted(false)
+          setSelectedOptions([])
+        }
+        if (remaining > 0) {
+          timerIntervalRef.current = setInterval(() => {
+            setTimeLeft(prevT => {
+              if (prevT <= 1) {
+                clearInterval(timerIntervalRef.current)
+                timerIntervalRef.current = null
+                setCurrentQuestion(null)
+                return 0
+              }
+              return prevT - 1
+            })
+          }, 1000)
+        }
+      }
     }
   }
 

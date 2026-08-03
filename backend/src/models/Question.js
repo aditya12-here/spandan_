@@ -44,6 +44,12 @@ const questionSchema = new mongoose.Schema({
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User'
   },
+  // Set the instant a question is pushed to the room. Lets a student who was briefly disconnected
+  // compute the poll's remaining time and rejoin a live poll without a manual refresh (see
+  // GET /api/rooms/:roomCode/active-question).
+  launchedAt: {
+    type: Date
+  },
   createdAt: {
     type: Date,
     default: Date.now

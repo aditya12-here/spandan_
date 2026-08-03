@@ -56,6 +56,10 @@ const requestTimeout = (req, res, next) => {
 const app = express()
 const httpServer = createServer(app)
 const io = new Server(httpServer, {
+  // The client (socketStore.js) connects at `/spandan/socket.io` and the production static server
+  // (server.js) forwards BASE_PATH/socket.io/* there path-preserved. Serving on the DEFAULT path
+  // instead would make every handshake 404 → the socket can never (re)connect. Must match.
+  path: '/spandan/socket.io',
   cors: {
     origin: (origin, callback) => {
       // Allow requests with no origin (mobile apps, curl, Socket.IO polling)
@@ -488,11 +492,22 @@ io.on('connection', (socket) => {
   // so a student can no longer forge question start/end or push a fake question to the room.
   socket.on('question:start', async (data) => {
     if (!(await verifyRoomOwner(socket, data?.roomCode))) return
+    const launchedAt = Date.now()
+    if (data?.questionId) {
+      // Persist the launch instant so a reconnecting student can recover this poll (active-question).
+      try {
+        const Question = (await import('./models/Question.js')).default
+        await Question.updateOne({ _id: data.questionId }, { $set: { launchedAt: new Date(launchedAt) } })
+      } catch (e) {
+        console.error('Failed to stamp launchedAt:', e.message)
+      }
+    }
     io.to(data.roomCode).emit('question:started', {
       questionId: data.questionId,
       question: data.question,
       timer: data.timer,
-      startTime: Date.now()
+      startTime: launchedAt,
+      launchedAt
     })
   })
 
@@ -511,7 +526,17 @@ io.on('connection', (socket) => {
       return
     }
     if (data.question) {
-      io.to(data.roomCode).emit('new_question', data.question)
+      const launchedAt = Date.now()
+      if (data.question._id) {
+        // Persist the launch instant so a reconnecting student can recover this poll (active-question).
+        try {
+          const Question = (await import('./models/Question.js')).default
+          await Question.updateOne({ _id: data.question._id }, { $set: { launchedAt: new Date(launchedAt) } })
+        } catch (e) {
+          console.error('Failed to stamp launchedAt:', e.message)
+        }
+      }
+      io.to(data.roomCode).emit('new_question', { ...data.question, launchedAt })
     }
   })
 

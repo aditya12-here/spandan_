@@ -122,6 +122,36 @@ router.get('/student/active', authenticate, authorize('student'), async (req, re
   }
 })
 
+// Get the currently-live question for a room. A student whose socket briefly reconnects may have
+// missed the new_question broadcast; this lets them re-join the live poll (with the correct
+// remaining time, recomputed from launchedAt) instead of requiring a manual refresh.
+router.get('/:roomCode/active-question', authenticate, async (req, res) => {
+  try {
+    const Question = (await import('../models/Question.js')).default
+    const room = await getRoomByCode(req.params.roomCode)
+    if (!room) return res.status(404).json({ error: 'Room not found' })
+
+    const q = await Question.findOne({ roomId: room._id, launchedAt: { $exists: true } })
+      .sort({ launchedAt: -1 })
+      .lean()
+    if (!q?.launchedAt) return res.json({ active: false })
+
+    const timeToAnswer = q.timeToAnswer || 30
+    const remainingMs = (new Date(q.launchedAt).getTime() + timeToAnswer * 1000) - Date.now()
+    if (remainingMs <= 0) return res.json({ active: false })
+
+    res.json({
+      active: true,
+      question: q,
+      launchedAt: q.launchedAt,
+      timeToAnswer,
+      remainingMs
+    })
+  } catch (error) {
+    res.status(500).json({ error: error.message })
+  }
+})
+
 // Update room
 router.put('/:id', authenticate, authorize('teacher'), async (req, res) => {
   try {
